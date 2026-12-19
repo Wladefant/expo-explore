@@ -640,10 +640,12 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   }, [load]);
 
   useEffect(() => {
-    void load();
+    // Resolve the mode before polling, even when the first workspace load is slow.
+    let loading = true;
+    void load().finally(() => { loading = false; });
     if (REPORT_SOURCE.data || STATIC_VIEWER_SOURCE.mode !== "api") return;
     const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") void poll();
+      if (!loading && document.visibilityState === "visible") void poll();
     }, 5_000);
     return () => window.clearInterval(interval);
   }, [load, poll]);

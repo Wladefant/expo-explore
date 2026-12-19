@@ -85,6 +85,8 @@ test("native inventory, codecs, backfill, rebuild, shared and unique retention",
     [5, 1, 0],
   );
   assert.equal(history().current, "new");
+  assert.equal(history().currentBuildId, "new");
+  assert.equal(history().defaultBaselineBuildId, "middle");
   for (const name of ["mov", "mjpeg", "mp4", "mkv"]) {
     const rev = history().screens[name][0];
     const data = fs.readFileSync(root + rev.clip);

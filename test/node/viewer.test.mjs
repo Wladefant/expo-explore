@@ -294,6 +294,35 @@ test("refuses to start a viewer for corrupt runtime evidence", async () => {
   );
 });
 
+test("public viewer permits Access document redirects while rejecting foreign API requests", async (t) => {
+  const fixture = await createBuildWorkspaceFixture();
+  t.after(() => rm(fixture.root, { recursive: true, force: true }));
+  const viewer = await startViewerServer({
+    root: fixture.currentRoot, catalog: fixture.catalogPath, viewerRoot, port: 0,
+    publicOrigin: "https://atlas.example.org",
+  });
+  t.after(() => viewer.close());
+  const url = `http://127.0.0.1:${viewer.port}/`;
+  const headers = {
+    Host: "atlas.example.org",
+    "Sec-Fetch-Site": "cross-site",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Dest": "document",
+    Referer: "https://wladefant.cloudflareaccess.com/",
+  };
+  assert.equal(await requestStatus(url, headers), 200);
+  for (const Origin of ["null", "https://wladefant.cloudflareaccess.com"]) {
+    assert.equal(await requestStatus(url, { ...headers, Origin }), 200);
+  }
+  assert.equal(await requestStatus(url, { ...headers, Host: "foreign.example" }), 403);
+  assert.equal(await requestStatus(url, { ...headers, "Sec-Fetch-Dest": "iframe" }), 403);
+  assert.equal(await requestStatus(url, { ...headers, "Sec-Fetch-Mode": "cors" }), 403);
+  for (const path of ["api/workspace", "api/history"]) {
+    assert.equal(await requestStatus(url + path, headers), 403);
+    assert.equal(await requestStatus(url + path, { Host: headers.Host, Origin: "null" }), 403);
+  }
+});
+
 test("serves a two-build workspace with scoped evidence and a composite revision", async () => {
   const fixture = await createBuildWorkspaceFixture();
   const reversedRelationship = {
@@ -339,6 +368,9 @@ test("serves a two-build workspace with scoped evidence and a composite revision
     "utf8",
   );
   const catalogWithSecondaryComparison = await fixture.readCatalog();
+  // A stale catalog points to the older build even though both directions exist.
+  catalogWithSecondaryComparison.currentBuildId = "build-1.0.0";
+  catalogWithSecondaryComparison.defaultBaselineBuildId = "build-2.0.0";
   catalogWithSecondaryComparison.comparisons.push({
     baselineBuildId: "build-2.0.0",
     currentBuildId: "build-1.0.0",
@@ -367,7 +399,13 @@ test("serves a two-build workspace with scoped evidence and a composite revision
     assert.equal(initialResponse.status, 200);
     const initialEtag = initialResponse.headers.get("etag");
     assert.match(initialEtag, /^"workspace-[a-f0-9]{64}"$/);
+    assert.equal(initialResponse.headers.get("content-encoding"), "gzip");
     const workspace = await initialResponse.json();
+    const identity = await fetch(new URL("api/workspace", viewer.url), {
+      headers: { ...headers, "Accept-Encoding": "gzip;q=0" },
+    });
+    assert.equal(identity.headers.get("content-encoding"), null);
+    assert.deepEqual(await identity.json(), workspace);
     assert.equal(workspace.catalog.currentBuildId, "build-2.0.0");
     assert.equal(workspace.catalog.defaultBaselineBuildId, "build-1.0.0");
     assert.equal(workspace.catalog.comparisons.length, 2);
