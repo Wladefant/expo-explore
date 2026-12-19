@@ -29,16 +29,33 @@ function media(...values: unknown[]) {
   }
 }
 
-// Accept {runs:[{sha, product, branch, pr, date, screens:[{id,name,poster,clips,changed}]}]}.
+// History v1 indexes revisions by screen. Invert it once to reuse the inline run parser.
+function screensByRun(value: unknown) {
+  const result = new Map<string, { id: string }[]>();
+  if (Array.isArray(value)) return result;
+  for (const [id, chain] of Object.entries(record(value))) {
+    if (!Array.isArray(chain)) continue;
+    for (const runId of chain) {
+      if (typeof runId !== "string") continue;
+      const screens = result.get(runId);
+      if (screens) screens.push({ id });
+      else result.set(runId, [{ id }]);
+    }
+  }
+  return result;
+}
+
 export function readHistory(value: unknown): Revision[] {
   const runs = Array.isArray(value) ? value : record(value).runs;
   if (!Array.isArray(runs)) return [];
+  const indexed = screensByRun(record(value).screenRevisions);
   const rows: Revision[] = [];
   for (const item of runs) {
     const run = record(item);
     const sha = label(run.sha, run.commitSha, run.gitCommit, run.commit, run.id);
-    if (!sha || !Array.isArray(run.screens)) continue;
-    for (const entry of run.screens) {
+    const screens = Array.isArray(run.screens) ? run.screens : indexed.get(label(run.runId));
+    if (!sha || !screens) continue;
+    for (const entry of screens) {
       const screen = record(entry);
       const id = label(screen.id, screen.screenId);
       if (!id) continue;

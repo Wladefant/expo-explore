@@ -1667,7 +1667,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   const viewer = (
     <>
     <div className={`app-shell${phone ? " phone-layout" : ""}`}>
-      {historyView.query.get("view") === "history" && <HistoryTimeline {...historyView} map={map} index={index} changed={diff?.screens} />}
+      {historyView.query.get("view") === "history" && <HistoryTimeline {...historyView} workspace={workspace} map={map} index={index} changed={diff?.screens} />}
       {phone && comparingScreens ? null : <AppPill
         onHistory={() => historyView.update({...clearedScreen, view:"history"})}
         {...(phone ? { trailing: handoffAction, onOpenSearch: () => setSearchOpen(true) } : {})}

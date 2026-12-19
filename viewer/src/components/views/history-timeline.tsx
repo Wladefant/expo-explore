@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clearedFilters, clearedPair, clearedScreen, groupsFor, readHistory, revisionKeys, type Revision, type useHistoryQuery } from "../../hooks/history";
-import { artifactUrl, type MapIndex, type ExploreMap } from "../../utils/model";
+import type { ViewerWorkspace } from "../../utils/build-diff";
+import { artifactUrl, indexMap, type MapIndex, type ExploreMap } from "../../utils/model";
 import { primaryScreenshotForScreen } from "../../utils/screen-images";
 import { screenLabel } from "../../utils/screen-path";
 import { ScreenshotImage } from "../shared/screenshot-image";
@@ -57,7 +58,8 @@ function Comparison({a,b,query,update}: Navigation & {a: Revision; b: Revision})
   );
 }
 
-export function HistoryTimeline({map,index,changed,query,update}: Navigation & {
+export function HistoryTimeline({map,index,workspace,changed,query,update}: Navigation & {
+  workspace: ViewerWorkspace | undefined;
   map: ExploreMap; index: MapIndex; changed: ReadonlyMap<string,unknown> | undefined;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -75,16 +77,40 @@ export function HistoryTimeline({map,index,changed,query,update}: Navigation & {
     return () => { controller.abort(); element.close(); };
   }, []);
   const rows = useMemo(() => {
-    if (remote?.length) return remote;
+    if (remote?.length) {
+      // Only attach evidence from the exact run. A screen ID can span many builds.
+      const sources = new Map<string, { index: MapIndex; buildId?: string }>();
+      sources.set(map.run.id, { index });
+      for (const [buildId, build] of Object.entries(workspace?.builds ?? {})) {
+        if (build.map.run.id !== map.run.id) {
+          sources.set(build.map.run.id, { index: indexMap(build.map), buildId });
+        }
+      }
+      return remote.map(row => {
+        const source = sources.get(row.run);
+        const screen = source?.index.screens.get(row.id);
+        if (!source || !screen) return row;
+        return {
+          ...row,
+          name: row.name === row.id ? screenLabel(screen, source.index) : row.name,
+          poster: row.poster || artifactUrl(primaryScreenshotForScreen(screen, source.index), source.buildId) || "",
+          changed: row.changed || (row.run === map.run.id && !!changed?.has(row.id)),
+        };
+      });
+    }
     const run = map.run;
     return map.screens.map(screen => ({
       product: run.name, run: run.id, sha: run.build.gitCommit || run.id, date: run.createdAt,
       branch: "", pr: "", id: screen.id, name: screenLabel(screen,index),
       poster: artifactUrl(primaryScreenshotForScreen(screen,index)) ?? "", video: "", changed: !!changed?.has(screen.id),
     }));
-  }, [remote,map,index,changed]);
+  }, [remote,map,index,workspace,changed]);
   const filtersKey = new URLSearchParams(Object.keys(clearedFilters).map(key => [key, query.get(key) ?? ""])).toString();
   const groups = useMemo(() => groupsFor(rows,new URLSearchParams(filtersKey)), [rows,filtersKey]);
+  const summary = useMemo(() => {
+    const matches = groups.flat();
+    return `${groups.length} screens · ${new Set(matches.map(row => row.run)).size} runs · ${matches.length.toLocaleString()} revisions`;
+  }, [groups]);
   const screen = query.get("screen"), app = query.get("app");
   // Filters find a screen. Keep its full history available even when searching for a single SHA.
   const selected = useMemo(() => {
@@ -104,7 +130,7 @@ export function HistoryTimeline({map,index,changed,query,update}: Navigation & {
       onCancel={event => {event.preventDefault(); close();}}>
       <header className="history-row">
         <h2>History &amp; evolution</h2>
-        <span>{remote === undefined ? "Loading history…" : remote.length ? groups.length + " screens" : "Current run only"}</span>
+        <span>{remote === undefined ? "Loading history…" : remote.length ? summary : "Current run only"}</span>
         <button onClick={close}>Close</button>
       </header>
       <div className="history-row">

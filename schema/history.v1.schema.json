@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "required": ["runs"],
   "properties": {
+    "schemaVersion": { "const": 1 },
     "runs": {
       "type": "array",
       "items": {
