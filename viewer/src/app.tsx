@@ -1,3 +1,5 @@
+import { HistoryTimeline } from "./components/views/history-timeline";
+import { clearedScreen, useHistoryQuery } from "./hooks/history";
 import { appearanceLabel, appearanceOptions, appearanceScope, filterComparisonAppearance, filterMapAppearance, filterReviewAppearance, rememberAppearance, rememberedAppearance, type Appearance } from "./utils/appearance";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -300,6 +302,7 @@ export function App() {
 
 // The report source changes on every chunk while another target downloads; the Viewer re-renders only for a new report.
 const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) {
+  const historyView = useHistoryQuery();
   const [payload, setPayload] = useState<ViewerPayload>();
   const [workspace, setWorkspace] = useState<ViewerWorkspace>();
   const [loadedPublicReview, setLoadedPublicReview] = useState<PublicReview>();
@@ -840,6 +843,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   // restoring an arbitrary pan/zoom that was captured under an older visible frame.
   useEffect(() => {
     const onPopState = () => {
+      if (new URLSearchParams(location.search).get("view") === "history") return;
       const ctx = contextRef.current;
       const parsed = viewerRoute(parseLocation(viewerLocation(), ctx));
       const nextCameraKey = cameraKey(parsed);
@@ -1021,6 +1025,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   // toggle. Canvas shortcuts use the same view-specific panel defaults as the toolbar.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (new URLSearchParams(location.search).get("view") === "history") return;
       if (matchesShortcut(event, SHORTCUTS.app.search)) {
         event.preventDefault();
         if (event.repeat || searchOpen || modalOpen()) return;
@@ -1416,7 +1421,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   useEffect(() => {
     // A workspace supplies the valid baseline ids asynchronously. Formatting against the empty
     // bootstrap context would erase a comparison link before `/api/workspace` can reparse it.
-    if (!index) return;
+    if (!index || new URLSearchParams(location.search).get("view") === "history") return;
     const url = formatViewerRoute(route, routeContext);
     const stored = cameraHistoryEntry(window.history.state);
     const projectionOwnsCamera = projectionOwnsActiveCamera;
@@ -1662,7 +1667,9 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   const viewer = (
     <>
     <div className={`app-shell${phone ? " phone-layout" : ""}`}>
+      {historyView.query.get("view") === "history" && <HistoryTimeline {...historyView} map={map} index={index} changed={diff?.screens} />}
       {phone && comparingScreens ? null : <AppPill
+        onHistory={() => historyView.update({...clearedScreen, view:"history"})}
         {...(phone ? { trailing: handoffAction, onOpenSearch: () => setSearchOpen(true) } : {})}
         map={map}
         index={index}

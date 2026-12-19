@@ -309,3 +309,30 @@ for (const tallerSide of ["before", "after"]) {
     assert.deepEqual(errors, []);
   });
 }
+test("history opens a windowed catalog, restores comparisons and falls back offline", {timeout:90000}, async t => {
+  const { page } = await openSite(t);
+  const screens = Array.from({length:500}, (_,i) => ({id:"screen-"+i, name:"Page "+i}));
+  const runs = ["abc123","def456"].map(sha => ({sha,product:"Fixture",screens}));
+  await page.route("**/api/history",route => route.fulfill({json:{runs}}));
+  const open = page.getByRole("button",{name:"History",exact:true});
+  await open.click();
+  const cards = page.locator(".history-card");
+  await expect(cards.first()).toContainText("Page 0");
+  assert.ok(await cards.count() < 20);
+  await cards.first().click();
+  await cards.first().click();
+  await cards.nth(1).click();
+  await expect(page.locator(".history-stage.swipe")).toBeVisible();
+  assert.equal(new URL(page.url()).searchParams.get("runB"),"def456");
+  await page.reload();
+  await expect(page.locator(".history-stage.swipe")).toBeVisible();
+  await page.getByLabel("Comparison mode").selectOption("side");
+  await expect(page.locator(".history-stage.swipe")).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator(".history-stage")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.route("**/api/history",route => route.fulfill({status:404}));
+  await open.click();
+  await expect(page.getByText("Current run only")).toBeVisible();
+  await expect(cards.first()).toBeVisible();
+});

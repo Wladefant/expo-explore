@@ -1,3 +1,4 @@
+import { windowRange, type Revision } from "../../hooks/history";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type WheelEvent } from "react";
 import { ChevronRight } from "lucide-react";
 import { artifactUrl, isLaunchScreen, type MapIndex, type Screen } from "../../utils/model";
@@ -330,5 +331,50 @@ export function ScreensFilmstrip(props: ScreensFilmstripProps) {
         }) : null}
       </div>
     </section>
+  );
+}
+
+
+const PITCH = 174;
+
+function HistoryCard({ row, caption, pick, badge }: {
+  row: Revision; caption: string; pick: () => void; badge: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const preview = () => setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return (
+    <button className="history-card" title={caption} aria-pressed={!!badge} onClick={pick}
+      onMouseEnter={preview} onMouseLeave={() => setPlaying(false)}
+      onFocus={preview} onBlur={() => setPlaying(false)}>
+      <span className="history-thumb">
+        {row.video && playing
+          ? <video muted autoPlay loop playsInline src={row.video} poster={row.poster} />
+          : row.poster ? <ScreenshotImage loading="lazy" decoding="async" src={row.poster} alt="" /> : "No still"}
+        {row.video && <small>▶ Motion</small>}
+        {badge && <strong>{badge}</strong>}
+      </span>
+      <b>{caption}</b>
+      <span>{row.product} · {row.sha.slice(0,8)}</span>
+      <span>{row.branch} {row.pr && "#" + row.pr}</span>
+    </button>
+  );
+}
+
+export function HistoryStrip({ rows, caption, badge, pick }: {
+  rows: Revision[]; caption: (row: Revision) => string; badge: (index: number) => string;
+  pick: (index: number) => void;
+}) {
+  const [measure, size] = useSize();
+  const [left, setLeft] = useState(0);
+  const [start,end] = windowRange(rows.length,left,size.width,PITCH);
+  return (
+    <div ref={measure} className="history-strip" tabIndex={0} onScroll={event => setLeft(event.currentTarget.scrollLeft)}>
+      <div style={{width: rows.length * PITCH, display: "flex", paddingLeft: start * PITCH}}>
+        {rows.slice(start,end).map((row,i) => (
+          <HistoryCard key={JSON.stringify([row.product,row.id,row.run])} row={row}
+            caption={caption(row)} badge={badge(start+i)} pick={() => pick(start+i)} />
+        ))}
+      </div>
+    </div>
   );
 }
