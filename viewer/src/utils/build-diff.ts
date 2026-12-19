@@ -46,21 +46,46 @@ export const DIFF_LABELS: Record<DiffStatus, string> = {
   variant: "Screen variant",
 };
 
+function isSafeRelativeArtifactPath(path: string | undefined): path is string {
+  if (!path || /[\u0000-\u001f\u007f\\:]/.test(path) || path.startsWith("/")) return false;
+  let decoded = path;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return false;
+  }
+  if (/[\u0000-\u001f\u007f\\:]/.test(decoded) || decoded.startsWith("/")) return false;
+  return !decoded.split("/").some(seg => seg === "" || seg === "." || seg === "..");
+}
+
 // Clips are optional on older maps. Prefer the selected observation over screen defaults.
 function motionClips(index: MapIndex, build: string, artifacts: Map<string, Artifact>, screenId?: string, observationId?: string, poster?: string) {
   const observation = observationId ? index.observations.get(observationId) : undefined;
   const variant = observation?.variantId ? index.variants.get(observation.variantId) : undefined;
   const screen = screenId ? index.screens.get(screenId) : undefined;
-  const url = (path: string) => artifactUrl(artifacts.get(path), build)
-    ?? "/api/builds/" + encodeURIComponent(build) + "/artifacts/" + path.split("/").map(encodeURIComponent).join("/");
+  const url = (path: string) => {
+    const resolved = artifactUrl(artifacts.get(path), build);
+    if (resolved) return resolved;
+    if (artifacts.size > 0) return undefined;
+    return "/api/builds/" + encodeURIComponent(build) + "/artifacts/" + path.split("/").map(encodeURIComponent).join("/");
+  };
   return [observation, variant, screen].flatMap(source => {
     const clips = (source as { clips?: MotionClip[] } | undefined)?.clips ?? [];
-    return clips.filter(clip => clip.src && ![clip.src, clip.poster, clip.reducedMotionSrc]
-      .some(path => path?.split("/").includes(".."))).map(clip => ({
-      ...clip, src: url(clip.src),
-      ...(clip.poster ? { poster: url(clip.poster) } : poster ? { poster } : {}),
-      ...(clip.reducedMotionSrc ? { reducedMotionSrc: url(clip.reducedMotionSrc) } : {}),
-    }));
+    return clips.flatMap(clip => {
+      if (!isSafeRelativeArtifactPath(clip.src)) return [];
+      if (clip.poster && !isSafeRelativeArtifactPath(clip.poster)) return [];
+      if (clip.reducedMotionSrc && !isSafeRelativeArtifactPath(clip.reducedMotionSrc)) return [];
+      const src = url(clip.src);
+      if (!src) return [];
+      const resolvedPoster = clip.poster ? url(clip.poster) : poster;
+      const resolvedReduced = clip.reducedMotionSrc ? url(clip.reducedMotionSrc) : undefined;
+      return [{
+        ...clip,
+        src,
+        ...(resolvedPoster ? { poster: resolvedPoster } : {}),
+        ...(resolvedReduced ? { reducedMotionSrc: resolvedReduced } : {}),
+      }];
+    });
   });
 }
 

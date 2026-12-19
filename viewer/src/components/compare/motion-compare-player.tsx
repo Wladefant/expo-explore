@@ -27,8 +27,8 @@ export function MotionComparePlayer({ pair, onFallback }: { pair: MotionPair; on
   return <div ref={root} className="motion-compare">
     <div className="motion-tools">
       {["Swipe", "Side-by-side", "Onion skin"].map(name =>
-        <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}>{name}</button>)}
-      <button aria-pressed={reduced} onClick={() => setReduced(!reduced)}>Reduce motion</button>
+        <button key={name} type="button" aria-pressed={mode === name} onClick={() => setMode(name)}>{name}</button>)}
+      <button type="button" aria-pressed={reduced} onClick={() => setReduced(!reduced)}>Reduce motion</button>
     </div>
     <Transport key={JSON.stringify([left, right, reduced])} pair={pair} visible={visible}
       autoplay={!reduced || !!(before.reducedMotionSrc && after.reducedMotionSrc)}
@@ -81,11 +81,16 @@ function Transport(props: {
     seek(frameTime(position.current, direction, fps, duration));
   }, [duration, fps, seek]);
 
+  const wasVisible = useRef(false);
   useEffect(() => {
-    if (!visible) {
+    if (visible) {
+      wasVisible.current = true;
+      return;
+    }
+    if (wasVisible.current) {
       // Removing src alone can retain a decoded frame and the previous resource.
-      before.current!.load();
-      after.current!.load();
+      before.current?.load();
+      after.current?.load();
     }
   }, [visible]);
 
@@ -93,7 +98,8 @@ function Transport(props: {
     if (!visible || !ready || !duration) return;
     function key(event: KeyboardEvent) {
       if (modalOpen() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const target = event.target as HTMLElement;
+      if (!(event.target instanceof Element)) return;
+      const target = event.target;
       if (target.closest("select, textarea, [contenteditable], [role=dialog], input:not([type=range])")) return;
       if (target.matches("input") && target !== timeline.current && event.key.startsWith("Arrow")) return;
       const direction = ["ArrowLeft", "["].includes(event.key) ? -1 : ["ArrowRight", "]"].includes(event.key) ? 1 : 0;
@@ -109,40 +115,54 @@ function Transport(props: {
     const a = before.current!, b = after.current!;
     if (!visible || !ready || !playing || !duration) return;
     let active = true;
-    let handle: number;
+    let vfcHandle: number | undefined;
+    let rafHandle: number | undefined;
     const native = typeof a.requestVideoFrameCallback === "function";
-    function schedule() {
-      handle = native ? a.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
-    }
-    function tick() {
+    function syncFrame() {
       if (!active) return;
+      if (a.seeking || b.seeking) return;
       if (a.currentTime >= stop || b.ended || a.ended) restart();
       else {
         // Sample both playback clocks together. Frame metadata describes a previous presentation.
-        if (!a.seeking && !b.seeking && needsSync(a.currentTime, b.currentTime)) b.currentTime = a.currentTime;
+        if (needsSync(a.currentTime, b.currentTime)) b.currentTime = a.currentTime;
         display(a.currentTime);
       }
-      schedule();
+    }
+    function scheduleVfc() {
+      if (!native || !active) return;
+      vfcHandle = a.requestVideoFrameCallback(() => {
+        syncFrame();
+        scheduleVfc();
+      });
+    }
+    function scheduleRaf() {
+      if (!active) return;
+      rafHandle = requestAnimationFrame(() => {
+        syncFrame();
+        scheduleRaf();
+      });
     }
     function play() {
       a.playbackRate = b.playbackRate = rate;
       Promise.all([a.play(), b.play()]).catch(() => { if (active) setPlaying(false); });
     }
     function restart() {
+      if (a.seeking || b.seeking) return;
       seek(start);
       play();
     }
     if (position.current < start || position.current >= stop) seek(start);
     play();
-    schedule();
+    scheduleVfc();
+    scheduleRaf();
     a.addEventListener("ended", restart);
     b.addEventListener("ended", restart);
     return () => {
       active = false;
       a.removeEventListener("ended", restart);
       b.removeEventListener("ended", restart);
-      if (native) a.cancelVideoFrameCallback(handle);
-      else cancelAnimationFrame(handle);
+      if (native && vfcHandle !== undefined) a.cancelVideoFrameCallback(vfcHandle);
+      if (rafHandle !== undefined) cancelAnimationFrame(rafHandle);
       a.pause();
       b.pause();
     };
@@ -167,7 +187,7 @@ function Transport(props: {
     {mode === "Onion skin" && <div className="motion-tools">
       Opacity <input type="range" aria-label="After opacity" disabled={difference} value={amount}
         onChange={event => props.setAmount(event.target.valueAsNumber)} />
-      <button aria-pressed={difference} onClick={() => props.setDifference(!difference)}>Difference</button>
+      <button type="button" aria-pressed={difference} onClick={() => props.setDifference(!difference)}>Difference</button>
     </div>}
     <div className="motion-tools">
       <span>Before / After</span>
@@ -176,15 +196,15 @@ function Transport(props: {
       <output ref={clock}>0.000s</output>
     </div>
     <div className="motion-tools">
-      <button disabled={!ready} onClick={() => step(-1)} aria-label="Previous frame">−1</button>
-      <button disabled={!ready} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
-      <button disabled={!ready} onClick={() => step(1)} aria-label="Next frame">+1</button>
+      <button type="button" disabled={!ready} onClick={() => step(-1)} aria-label="Previous frame">−1</button>
+      <button type="button" disabled={!ready} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>
+      <button type="button" disabled={!ready} onClick={() => step(1)} aria-label="Next frame">+1</button>
       <select aria-label="Speed" value={rate} onChange={event => setRate(Number(event.target.value))}>
         {[0.1, 0.25, 0.5, 1, 2].map(speed => <option key={speed} value={speed}>{speed}×</option>)}
       </select>
-      <button disabled={!ready} onClick={() => { if (position.current < stop) setStart(position.current); }}>A {start.toFixed(2)}</button>
-      <button disabled={!ready} onClick={() => { if (position.current > start) setEnd(position.current); }}>B {stop.toFixed(2)}</button>
-      <button onClick={() => { setStart(0); setEnd(undefined); }}>Reset loop</button>
+      <button type="button" disabled={!ready} onClick={() => { if (position.current < stop) setStart(position.current); }}>A {start.toFixed(2)}</button>
+      <button type="button" disabled={!ready} onClick={() => { if (position.current > start) setEnd(position.current); }}>B {stop.toFixed(2)}</button>
+      <button type="button" onClick={() => { setStart(0); setEnd(undefined); }}>Reset loop</button>
     </div>
   </>;
 }
