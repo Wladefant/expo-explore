@@ -1,4 +1,5 @@
-import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { MotionComparePlayer } from "../compare/motion-compare-player";
+import { useState, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { List, ScanSearch } from "lucide-react";
 import { ToggleGroup } from "../shared/toggle-group";
 import { ChangeOutlines, SystemRegionBands } from "../panels/visual-diff";
@@ -29,6 +30,8 @@ export function PhoneCompare(props: CompareControllerOptions & {
   headerAction?: ReactNode;
 }) {
   const compare = useCompareController(props);
+  const [failed, setFailed] = useState<typeof compare.screenDiff>();
+  const motion = failed === compare.screenDiff ? undefined : compare.screenDiff?.motion;
   const { screen, screenDiff, route, areas, activeArea, mode } = compare;
   const pressed = useRef<{ x: number; y: number }>(undefined);
   if (!screen || !screenDiff) {
@@ -70,7 +73,7 @@ export function PhoneCompare(props: CompareControllerOptions & {
         <CompareNav variant="phone" status={screenDiff.status} accessibilityOnly={screenDiff.accessibilityOnly} statusLabel={diffLabel(screenDiff)} route={route} title={screen.title}
           position={compare.position} count={props.order.length} picker={props.picker} stepsApart />
         <button type="button" className="phone-icon-button" aria-label="Outlines" aria-pressed={compare.outlines}
-          disabled={areas.length === 0} onClick={compare.toggleOutlines}>
+          disabled={!!motion || areas.length === 0} onClick={compare.toggleOutlines}>
           <ScanSearch aria-hidden="true" />
         </button>
         <button type="button" className="phone-icon-button" aria-label="What changed" aria-haspopup="dialog"
@@ -83,18 +86,20 @@ export function PhoneCompare(props: CompareControllerOptions & {
           onPrevious={previous} onNext={next} />
       </header>
 
-      <div className="phone-compare-modes">
-        <ToggleGroup<CompareMode>
-          value={compare.chosenMode}
-          disabled={compare.modesDisabled}
-          options={compare.modeOptions}
-          onChange={compare.chooseMode}
-          ariaLabel="Comparison mode"
-          arrowKeys={false}
-        />
-      </div>
-
-      <div ref={compare.stageRef} className={`compare-stage phone-compare-stage mode-${mode}`}
+      {!motion && (
+        <div className="phone-compare-modes">
+          <ToggleGroup<CompareMode>
+            value={compare.chosenMode}
+            disabled={compare.modesDisabled}
+            options={compare.modeOptions}
+            onChange={compare.chooseMode}
+            ariaLabel="Comparison mode"
+            arrowKeys={false}
+          />
+        </div>
+      )}
+      {motion ? <MotionComparePlayer key={props.screenId} pair={motion}
+        onFallback={() => setFailed(screenDiff)} /> : <div ref={compare.stageRef} className={`compare-stage phone-compare-stage mode-${mode}`}
         style={{ "--compare-aspect": compare.aspect } as CSSProperties}
         onPointerDownCapture={(event) => { pressed.current = { x: event.clientX, y: event.clientY }; }}
         onClickCapture={stepFromEdge}>
@@ -117,7 +122,7 @@ export function PhoneCompare(props: CompareControllerOptions & {
           aspect={compare.aspect}
           onAspect={compare.setAspect}
         />
-      </div>
+      </div>}
 
       <PhoneSheet title="What changed" open={compare.factsOpen} onClose={() => compare.setFactsOpen(false)}>
         <WhatChangedContent facts={facts} assistive={assistive} accessibilityOnly={screenDiff.accessibilityOnly}

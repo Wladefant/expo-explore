@@ -1,3 +1,4 @@
+import { pairClips, type MotionClip, type MotionPair } from "../components/compare/motion";
 import type {
   Artifact,
   BuildCatalog,
@@ -45,11 +46,30 @@ export const DIFF_LABELS: Record<DiffStatus, string> = {
   variant: "Screen variant",
 };
 
+// Clips are optional on older maps. Prefer the selected observation over screen defaults.
+function motionClips(index: MapIndex, build: string, artifacts: Map<string, Artifact>, screenId?: string, observationId?: string, poster?: string) {
+  const observation = observationId ? index.observations.get(observationId) : undefined;
+  const variant = observation?.variantId ? index.variants.get(observation.variantId) : undefined;
+  const screen = screenId ? index.screens.get(screenId) : undefined;
+  const url = (path: string) => artifactUrl(artifacts.get(path), build)
+    ?? "/api/builds/" + encodeURIComponent(build) + "/artifacts/" + path.split("/").map(encodeURIComponent).join("/");
+  return [observation, variant, screen].flatMap(source => {
+    const clips = (source as { clips?: MotionClip[] } | undefined)?.clips ?? [];
+    return clips.filter(clip => clip.src && ![clip.src, clip.poster, clip.reducedMotionSrc]
+      .some(path => path?.split("/").includes(".."))).map(clip => ({
+      ...clip, src: url(clip.src),
+      ...(clip.poster ? { poster: url(clip.poster) } : poster ? { poster } : {}),
+      ...(clip.reducedMotionSrc ? { reducedMotionSrc: url(clip.reducedMotionSrc) } : {}),
+    }));
+  });
+}
+
 export type ScreenDiff = {
   status: DiffStatus;
   changeSummary: string;
   /** Optional explanation shown in the existing What changed slot. */
   note?: string;
+  motion?: MotionPair;
   beforeScreenshot?: string;
   afterScreenshot?: string;
   /** The compared screenshot's recorded width over its height (the full canvas for web pairs), so a frame takes its shape before it loads. */
@@ -330,6 +350,8 @@ export function buildDiff(options: {
   };
   const index = indexMap(map);
   const screens = new Map<string, ScreenDiff>();
+  const baselineMedia = new Map(baselineMap.artifacts.map(item => [item.path, item]));
+  const currentMedia = new Map(currentMap.artifacts.map(item => [item.path, item]));
   for (const screen of projection.screens) {
     const before = screen.before
       ? artifactUrl(screen.before.artifact, screen.before.buildId)
@@ -372,6 +394,10 @@ export function buildDiff(options: {
       after: headDestination ? artifactUrl(borrowedArtifacts.after) : undefined,
     };
     const screenshotAspect = recorded ?? recordedAspect(borrowedArtifacts.after) ?? recordedAspect(borrowedArtifacts.before);
+    const motion = pairClips(
+      motionClips(baselineIndex, baselineBuild.id, baselineMedia, screen.baselineScreenId, screen.before?.observationId, before),
+      motionClips(index, currentBuild.id, currentMedia, screen.currentScreenId, screen.after?.observationId, after),
+    );
     screens.set(screen.id, {
       status: screen.status,
       changeSummary: screen.changeSummary,
@@ -382,6 +408,7 @@ export function buildDiff(options: {
       runtimeEvidenceRefs: reviewSurface?.runtimeEvidenceRefs ?? [],
       noVisibleChange: screen.status === "unchanged" && (reviewSurface?.noVisibleChange ?? false),
       ...(screen.status === "modified" && reviewSurface?.pixelsUnchanged ? { accessibilityOnly: true as const } : {}),
+      ...(motion ? { motion } : {}),
       ...(before ?? borrowed.before ? { beforeScreenshot: (before ?? borrowed.before)! } : {}),
       ...(after ?? borrowed.after ? { afterScreenshot: (after ?? borrowed.after)! } : {}),
       ...(screenshotAspect ? { screenshotAspect } : {}),
