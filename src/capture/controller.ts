@@ -10,7 +10,7 @@ export function defaultRunner(request: CommandRequest): CommandResult {
   const launch = toolInvocation(request.command, request.args, request.environment);
   const result = spawnSync(launch.command, launch.args, {
     cwd: request.cwd,
-    env: launch.environment,
+    env: launch.environment, windowsHide: true,
     encoding: "utf8",
     maxBuffer: 50 * 1024 * 1024,
     ...(request.timeoutMs ? { timeout: request.timeoutMs } : {}),
@@ -43,7 +43,7 @@ export async function runAgentControllerCommand(request: CommandRequest, signal:
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const launch = toolInvocation(request.command, request.args, request.environment);
-    const child = spawn(launch.command, launch.args, { cwd: request.cwd, env: launch.environment, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(launch.command, launch.args, { cwd: request.cwd, env: launch.environment, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     const stdout: Buffer[] = [], stderr: Buffer[] = [];
     let bytes = 0, failure: unknown, kill: ReturnType<typeof setTimeout> | undefined;
     const stop = (error: unknown) => {

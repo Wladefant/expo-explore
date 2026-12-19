@@ -1,12 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 // Builds local maps through the same store API that CI capture uses (src/capture/run.ts),
 // now that the CLI no longer offers map-writing commands.
-const root = resolve(import.meta.dirname, "../..");
-const { ExploreStore, addGap, newId, now, recordObservation } = await import(join(root, "dist", "map", "store.js"));
-const { parseControllerOutput } = await import(join(root, "dist", "capture", "controller-output.js"));
-const { CONTRACT } = await import(join(root, "dist", "types.js"));
+import { ExploreStore, addGap, newId, now, recordObservation } from "../../dist/map/store.js";
+import { parseControllerOutput } from "../../dist/capture/controller-output.js";
+import { CONTRACT } from "../../dist/types.js";
 
 export function emptyMap(name) {
   const timestamp = now();

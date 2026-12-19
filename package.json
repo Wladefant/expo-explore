@@ -26,6 +26,7 @@
     },
     "./schema": "./schema/screen-map.v1.schema.json",
     "./schema/screen-map.v1": "./schema/screen-map.v1.schema.json",
+    "./schema/history.v1": "./schema/history.v1.schema.json",
     "./schema/build-catalog.v1": "./schema/build-catalog.v1.schema.json",
     "./schema/build-comparison.v1": "./schema/build-comparison.v1.schema.json"
   },

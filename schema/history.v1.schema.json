@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://expo.dev/schemas/explore/history.v1.schema.json",
+  "title": "Expo Explore run history v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["runs"],
+  "properties": {
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["runId", "commitSha", "timestamp", "catalogPath"],
+        "properties": {
+          "runId": { "$ref": "#/$defs/text" },
+          "commitSha": { "$ref": "#/$defs/text" },
+          "timestamp": { "$ref": "#/$defs/text" },
+          "catalogPath": { "$ref": "#/$defs/text" },
+          "prNumber": { "type": "integer", "minimum": 1 },
+          "branch": { "$ref": "#/$defs/text" },
+          "product": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "screenRevisions": {
+      "description": "Screen ID to run IDs, oldest revision first.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": { "$ref": "#/$defs/text" }
+      }
+    }
+  },
+  "$defs": { "text": { "type": "string", "minLength": 1 } }
+}

@@ -7,6 +7,9 @@ export function toolPath(command: ToolCommand): string {
 
 /** Expand only at the process boundary so controller diagnostics still see the original subcommand. */
 export function toolInvocation(command: ToolCommand, args: string[], environment: NodeJS.ProcessEnv) {
+  if (typeof command === "string" && process.platform === "win32" && /\.[cm]?js$/i.test(command)) {
+    return { command: process.execPath, args: [command, ...args], environment };
+  }
   if (typeof command === "string") return { command, args, environment };
   return { command: process.execPath, args: [command.entry, ...(command.args ?? []), ...args],
     environment: command.environment ? { ...environment, ...command.environment } : environment };

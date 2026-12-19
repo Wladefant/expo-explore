@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { request as httpRequest } from "node:http";
 import test from "node:test";
+import { startViewerServer } from "../../dist/map/viewer-server.js";
 
 import { createBuildWorkspaceFixture } from "../helpers/build-workspace-fixture.mjs";
 import { addCoverageGap, addScreen, createMapStore } from "../helpers/map-store-fixture.mjs";
@@ -56,7 +57,6 @@ async function requestStatus(url, headers) {
 test("serves a validated local map, bundled viewer, and whitelisted artifacts", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "expo-explore-viewer-"));
   const created = await createMap(cwd);
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const viewer = await startViewerServer({
     root: join(cwd, ".explore"),
     viewerRoot,
@@ -196,7 +196,6 @@ test("serves a validated local map, bundled viewer, and whitelisted artifacts", 
 test("keeps simultaneous loopback viewer sessions independent", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "expo-explore-viewer-sessions-"));
   await createMap(cwd);
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const first = await startViewerServer({ root: join(cwd, ".explore"), viewerRoot, port: 0 });
   const second = await startViewerServer({ root: join(cwd, ".explore"), viewerRoot, port: 0 });
   try {
@@ -222,7 +221,6 @@ test("keeps simultaneous loopback viewer sessions independent", async () => {
 test("reads the current map when a revision lands before the first API request", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "expo-explore-viewer-first-refresh-"));
   const { store } = await createMap(cwd);
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const viewer = await startViewerServer({ root: join(cwd, ".explore"), viewerRoot, port: 0 });
   try {
     const write = await addCoverageGap(store, { message: "Written before the first viewer API request" });
@@ -241,7 +239,6 @@ test("revalidates cached and newly referenced evidence while the viewer is runni
   const cwd = await mkdtemp(join(tmpdir(), "expo-explore-viewer-live-evidence-"));
   const created = await createMap(cwd);
   const mapRoot = join(cwd, ".explore");
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const viewer = await startViewerServer({ root: mapRoot, viewerRoot, port: 0 });
   try {
     const sessionCookie = (await fetch(viewer.url)).headers.get("set-cookie")?.split(";", 1)[0];
@@ -291,7 +288,6 @@ test("refuses to start a viewer for corrupt runtime evidence", async () => {
   const map = JSON.parse(await readFile(join(cwd, ".explore", "screen-map.json"), "utf8"));
   const screenshot = map.artifacts.find((artifact) => artifact.kind === "screenshot");
   await writeFile(join(cwd, ".explore", screenshot.path), "corrupted");
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   await assert.rejects(
     startViewerServer({ root: join(cwd, ".explore"), viewerRoot, port: 0 }),
     /failed integrity validation/,
@@ -353,7 +349,6 @@ test("serves a two-build workspace with scoped evidence and a composite revision
     `${JSON.stringify(catalogWithSecondaryComparison, null, 2)}\n`,
     "utf8",
   );
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const viewer = await startViewerServer({
     root: fixture.currentRoot,
     catalog: fixture.catalogPath,
@@ -559,7 +554,6 @@ test("serves a two-build workspace with scoped evidence and a composite revision
 
 test("refuses to follow a build artifact replaced by a symlink", async () => {
   const fixture = await createBuildWorkspaceFixture();
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const viewer = await startViewerServer({
     root: fixture.currentRoot,
     catalog: fixture.catalogPath,
@@ -597,7 +591,6 @@ test("refuses to follow a build artifact replaced by a symlink", async () => {
 
 test("refuses an intermediate artifact directory replaced by an identical symlink tree", async () => {
   const fixture = await createBuildWorkspaceFixture();
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const viewer = await startViewerServer({
     root: fixture.currentRoot,
     catalog: fixture.catalogPath,
@@ -640,7 +633,6 @@ test("refuses an intermediate artifact directory replaced by an identical symlin
 
 test("rejects a stale content-addressed artifact URL after same-path evidence changes", async () => {
   const fixture = await createBuildWorkspaceFixture();
-  const { startViewerServer } = await import(join(root, "dist", "map", "viewer-server.js"));
   const viewer = await startViewerServer({
     root: fixture.currentRoot,
     catalog: fixture.catalogPath,
