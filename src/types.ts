@@ -8,7 +8,7 @@ export const BUILD_COMPARISON_CONTRACT = "expo.explore.build-comparison.v1" as c
 
 export type MobilePlatform = "ios" | "android";
 export type Platform = MobilePlatform | "web";
-export type Controller = "agent-device" | "argent" | "playwright";
+export type Controller = "wda" | "agent-device" | "argent" | "playwright";
 export type RunStatus = "draft" | "exploring" | "complete" | "partial" | "failed";
 export type ElementRole =
   | "button"

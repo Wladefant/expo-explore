@@ -88,6 +88,7 @@ export function publish({ root, runs }, list) {
   );
   const tmp = path.join(root, ".history-" + randomUUID());
   const pending = path.join(runs, ".current-" + randomUUID());
+  const phoneIndex = tmp + ".v1";
   try {
     write(tmp, {
       schema: 1,
@@ -98,11 +99,43 @@ export function publish({ root, runs }, list) {
       runs: history,
       screens: Object.fromEntries(chains),
     });
+    const phoneRuns = list.filter(r => r.map === "screen-map.json");
+    const revisions = new Map();
+    for (const run of phoneRuns) {
+      for (const { name } of run.screens) {
+        const ids = revisions.get(name) ?? [];
+        ids.push(run.id);
+        revisions.set(name, ids);
+      }
+    }
+    write(phoneIndex, {
+      runs: phoneRuns.map(r => ({
+        runId: r.id, commitSha: r.commit, timestamp: r.timestamp,
+        catalogPath: "runs/" + r.id + "/screen-map.json",
+        ...(r.product && { product: r.product }),
+      })),
+      screenRevisions: Object.fromEntries(revisions),
+    });
     fs.symlinkSync(current, pending, "dir");
-    fs.renameSync(pending, link);
+    // Windows cannot rename over a directory symlink. Keep the previous
+    // pointer recoverable until the replacement succeeds under the store lock.
+    if (process.platform === "win32" && stat(link)) {
+      const previous = pending + ".previous";
+      fs.renameSync(link, previous);
+      try {
+        fs.renameSync(pending, link);
+      } catch (error) {
+        fs.renameSync(previous, link);
+        throw error;
+      }
+      fs.unlinkSync(previous);
+    } else {
+      fs.renameSync(pending, link);
+    }
     fs.renameSync(tmp, path.join(root, "history.json"));
+    fs.renameSync(phoneIndex, path.join(root, "history.v1.json"));
   } finally {
-    for (const file of [tmp, pending]) if (stat(file)) fs.unlinkSync(file);
+    for (const file of [tmp, pending, phoneIndex]) if (stat(file)) fs.unlinkSync(file);
   }
   return { current, count: list.length };
 }

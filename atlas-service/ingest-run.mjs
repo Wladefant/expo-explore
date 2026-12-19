@@ -62,6 +62,7 @@ function convert(input, out, clip) {
 
 await run(
   {
+    phone: { type: "boolean" },
     input: str,
     id: str,
     timestamp: str,
@@ -153,8 +154,40 @@ await run(
             manifest.files[file],
           );
         }
+      let product;
+      const screens = [];
+      if (v.phone) {
+        check(!native && !v.media, "expected standalone phone map");
+        const { ExploreStore, validateMap } = await import("../dist/map/store.js");
+        const source = new ExploreStore(input);
+        const map = await source.read();
+        check(map.run.controller === "wda" && map.run.status === "complete" &&
+          map.run.id === id && map.run.build.gitCommit === commit &&
+          map.run.createdAt === timestamp && map.transitions.length, "invalid phone run");
+        product = map.run.bundleId;
+        const allowed = new Set(files);
+        for (const artifact of map.artifacts) {
+          check(/^artifacts\/(screenshots|videos)\/[a-zA-Z0-9_-]+\.(webp|mp4)$/.test(artifact.path) &&
+            allowed.has(artifact.path), "invalid phone media");
+        }
+        check(!(await validateMap(map, source)).length, "invalid phone map");
+        const urls = new Map();
+        for (const artifact of map.artifacts) {
+          const file = artifact.path;
+          urls.set(file, await save(path.join(input, file), file, path.extname(file), artifact));
+        }
+        for (const screen of map.screens) {
+          const clip = screen.clips?.at(-1);
+          const obs = map.observations.find(o => o.id === screen.observationIds.at(-1));
+          const poster = urls.get(map.artifacts.find(a => a.id === obs?.screenshotArtifactId)?.path);
+          check(poster && (!clip || urls.has(clip.src)), "missing phone media");
+          screens.push({ name: screen.id, poster, ...(clip && { clip: urls.get(clip.src) }) });
+        }
+        await save(source.mapPath, "screen-map.json", ".bin");
+        await save(path.join(input, "history.json"), "history.json", ".bin");
+      }
       const groups = new Map();
-      for (const file of walk(media)) {
+      for (const file of v.phone ? [] : walk(media)) {
         if (!/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)) continue;
         const source = path.join(media, file);
         const name = file.replace(/\.[^.]+$/, "");
@@ -166,7 +199,6 @@ await run(
         group[kind] = source;
         groups.set(name, group);
       }
-      const screens = [];
       for (const [name, { video, still }] of groups) {
         const screen = { name };
 
@@ -194,6 +226,7 @@ await run(
         branch,
         pr,
         native,
+        ...(v.phone && { map: "screen-map.json", product }),
         screens,
       };
       write(path.join(stage, "run.json"), record);

@@ -9,3 +9,4 @@ if (dirname(dirname(cli)) !== workspace) {
 }
 
 await chmod(cli, 0o755);
+await chmod(resolve(workspace, "dist", "phone", "cli.js"), 0o755);

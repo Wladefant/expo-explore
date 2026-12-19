@@ -1,0 +1,35 @@
+{
+  "bundleId": "com.wladefant.heylolo.dev",
+  "syntheticPin": "2005",
+  "flows": {
+    "collections": {
+      "start": "Child Home", "ready": "Open Explore",
+      "steps": [
+        { "tap": "Collections", "to": "Collections", "expect": { "predicate": "type == 'XCUIElementTypeStaticText' AND label == 'Collections'" } },
+        { "tap": "Home", "to": "Child Home", "expect": "Open Explore" }
+      ]
+    },
+    "voice": {
+      "start": "Child Home", "ready": "Open Explore",
+      "steps": [
+        { "tap": "Talk to HeyLoLo", "to": "Voice Mode", "expect": "Close voice mode" },
+        { "tap": "Close voice mode", "to": "Child Home", "expect": "Open Explore" }
+      ]
+    },
+    "explorer": {
+      "start": "Child Home", "ready": "Open Explore",
+      "steps": [
+        { "tap": "Open Explore", "to": "Explorer", "expect": "Close Explorer" },
+        { "tap": "Close Explorer", "to": "Child Home", "expect": "Open Explore" }
+      ]
+    },
+    "parent": {
+      "start": "Parent Gate", "ready": "Parent PIN, four digits",
+      "steps": [
+        { "enterSyntheticPin": "Parent PIN, four digits", "to": "Parent Home", "expect": "Settings" },
+        { "tap": "Settings", "to": "Parent Settings", "expect": "Security Settings" },
+        { "tap": "Subscription", "to": "Subscription", "expect": "Subscription Details" }
+      ]
+    }
+  }
+}
