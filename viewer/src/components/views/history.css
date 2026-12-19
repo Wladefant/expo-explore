@@ -1,0 +1,27 @@
+.history-open { flex: none; display: grid; place-items: center; width: 32px; height: 32px; color: var(--secondary); border: none; background: transparent; cursor: pointer; border-radius: 50%; }
+.history-open:hover { background: var(--hover); }
+.history-view { width: min(1200px,96vw); max-height: 94dvh; padding: 20px; margin: auto; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; font-size: 13px; }
+.history-view::backdrop { background: rgb(0 0 0 / 48%); }
+.history-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px; }
+.history-row h2 { margin:0 auto 0 0; font-size:18px; }
+.history-row > span { color:var(--secondary); }
+.history-row :is(input,button,select), .history-card { font:inherit; border:1px solid var(--border-subtle); color:inherit; border-radius:9px; background:var(--subtle); padding:9px; }
+.history-row input { flex:1 1 124px; min-width:0; }
+.history-view button { cursor:pointer; }
+.history-view button:hover { background:var(--hover); }
+.history-strip { overflow-x:auto; padding-bottom:10px; }
+.history-card { flex:0 0 164px; min-width:0; margin-right:10px; text-align:left; }
+.history-card[aria-pressed=true] { border-color:var(--accent); background:var(--accent-soft); }
+.history-card > * { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.history-card > span { color:var(--secondary); font-size:12px; min-height:16px; }
+.history-card .history-thumb { position:relative; height:150px; margin-bottom:8px; text-align:center; }
+.history-thumb :is(small,strong) { position:absolute; bottom:4px; left:4px; padding:4px 7px; color:white; background:#212128db; border-radius:6px; }
+.history-thumb strong { left:auto; right:4px; background:var(--accent-strong); }
+.history-view :is(img,video) { display:block; width:100%; height:100%; object-fit:contain; }
+.history-compare { margin-top:12px; }
+.history-compare .history-row { justify-content:space-between; }
+.history-stage { position:relative; display:flex; height:clamp(280px,44vh,600px); background:var(--subtle); }
+.history-stage > div { flex:1; min-width:0; }
+.history-stage.swipe > div { position:absolute; inset:0; }
+.history-stage i { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); }
+.history-compare input { display:block; width:100%; accent-color:var(--accent-strong); margin:10px 0; }

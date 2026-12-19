@@ -1,0 +1,139 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { clearedFilters, clearedPair, clearedScreen, groupsFor, readHistory, revisionKeys, type Revision, type useHistoryQuery } from "../../hooks/history";
+import { artifactUrl, type MapIndex, type ExploreMap } from "../../utils/model";
+import { primaryScreenshotForScreen } from "../../utils/screen-images";
+import { screenLabel } from "../../utils/screen-path";
+import { ScreenshotImage } from "../shared/screenshot-image";
+import { HistoryStrip } from "./screens-filmstrip";
+import "./history.css";
+
+type Navigation = ReturnType<typeof useHistoryQuery>;
+
+function Capture({row, time, duration}: {
+  row: Revision; time: number; duration: (ms: number) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (video.current?.readyState) video.current.currentTime = time / 1000;
+  }, [time]);
+  if (row.video) return <video ref={video} muted playsInline src={row.video} poster={row.poster}
+    onLoadedMetadata={({currentTarget}) => {
+      currentTarget.currentTime = time / 1000;
+      if (Number.isFinite(currentTarget.duration)) duration(Math.round(currentTarget.duration * 1000));
+    }} />;
+  return row.poster ? <ScreenshotImage src={row.poster} alt={row.name} /> : <span>No capture</span>;
+}
+
+function Comparison({a,b,query,update}: Navigation & {a: Revision; b: Revision}) {
+  const [split,setSplit] = useState(50);
+  const [length,setLength] = useState(0);
+  const duration = (ms: number) => setLength(previous => Math.max(previous, ms));
+  const raw = Number(query.get("t"));
+  const time = Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : 0;
+  const swipe = query.get("mode") !== "side";
+  return (
+    <section className="history-compare">
+      <div className="history-row">
+        <b>Before · {a.sha.slice(0,8)}</b>
+        <select aria-label="Comparison mode" value={swipe ? "swipe" : "side"}
+          onChange={event => update({mode:event.target.value}, true)}>
+          <option value="swipe">Swipe</option><option value="side">Side by side</option>
+        </select>
+        <b>After · {b.sha.slice(0,8)}</b>
+      </div>
+      <div className={swipe ? "history-stage swipe" : "history-stage"}>
+        <div><Capture row={a} time={time} duration={duration} /></div>
+        <div style={swipe ? {clipPath:"inset(0 0 0 " + split + "%)"} : {}}>
+          <Capture row={b} time={time} duration={duration} />
+        </div>
+        {swipe && <i style={{left:split+"%"}} />}
+      </div>
+      {swipe && <input aria-label="Before and after divider" type="range" value={split} onChange={event => setSplit(event.target.valueAsNumber)} />}
+      {(a.video || b.video) && <label>Frame · {time} ms
+        <input aria-label="Timestamp in milliseconds" type="range" min="0" max={Math.max(time,length)}
+          value={time} onChange={event => update({t:event.target.value},true)} />
+      </label>}
+    </section>
+  );
+}
+
+export function HistoryTimeline({map,index,changed,query,update}: Navigation & {
+  map: ExploreMap; index: MapIndex; changed: ReadonlyMap<string,unknown> | undefined;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [remote,setRemote] = useState<Revision[]>();
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    const controller = new AbortController();
+    const embedded = readHistory((window as Window & {__EXPO_EXPLORE_HISTORY__?: unknown}).__EXPO_EXPLORE_HISTORY__);
+    if (embedded.length) setRemote(embedded);
+    else fetch("/api/history", {signal: controller.signal})
+      .then(response => response.ok ? response.json() : null)
+      .then(value => setRemote(readHistory(value)))
+      .catch(() => { if (!controller.signal.aborted) setRemote([]); });
+    return () => { controller.abort(); element.close(); };
+  }, []);
+  const rows = useMemo(() => {
+    if (remote?.length) return remote;
+    const run = map.run;
+    return map.screens.map(screen => ({
+      product: run.name, run: run.id, sha: run.build.gitCommit || run.id, date: run.createdAt,
+      branch: "", pr: "", id: screen.id, name: screenLabel(screen,index),
+      poster: artifactUrl(primaryScreenshotForScreen(screen,index)) ?? "", video: "", changed: !!changed?.has(screen.id),
+    }));
+  }, [remote,map,index,changed]);
+  const filtersKey = new URLSearchParams(Object.keys(clearedFilters).map(key => [key, query.get(key) ?? ""])).toString();
+  const groups = useMemo(() => groupsFor(rows,new URLSearchParams(filtersKey)), [rows,filtersKey]);
+  const screen = query.get("screen"), app = query.get("app");
+  // Filters find a screen. Keep its full history available even when searching for a single SHA.
+  const selected = useMemo(() => {
+    if (!screen) return undefined;
+    const product = app || rows.find(row => row.id === screen)?.product;
+    const revisions = rows.filter(row => row.id === screen && row.product === product);
+    return revisions.length ? revisions : undefined;
+  }, [screen,app,rows]);
+  const keys = revisionKeys(selected ?? []);
+  const first = keys.indexOf(query.get("runA") ?? "");
+  const second = keys.indexOf(query.get("runB") ?? "");
+  const a = selected?.[first], b = selected?.[second];
+  const close = () => update({...clearedScreen,...clearedFilters,view:""});
+  const filters = {product:"Product / App", branch:"Branch", pr:"PR number", sha:"Commit SHA", q:"Screen name or ID"};
+  return (
+    <dialog className="history-view" ref={dialog} aria-label="History and screen evolution"
+      onCancel={event => {event.preventDefault(); close();}}>
+      <header className="history-row">
+        <h2>History &amp; evolution</h2>
+        <span>{remote === undefined ? "Loading history…" : remote.length ? groups.length + " screens" : "Current run only"}</span>
+        <button onClick={close}>Close</button>
+      </header>
+      <div className="history-row">
+        {Object.entries(filters).map(([field,label]) => <input key={field} type="search" aria-label={label} placeholder={label}
+          value={query.get(field) ?? ""} onChange={event => update({...clearedScreen,[field]:event.target.value},true)} />)}
+        <select aria-label="Media type" value={query.get("media") ?? ""}
+          onChange={event => update({...clearedScreen,media:event.target.value},true)}>
+          <option value="">All</option><option value="motion">Animations Only</option><option value="changed">Changed Only</option>
+        </select>
+        <button onClick={() => update({...clearedFilters,...clearedScreen})}>Reset</button>
+      </div>
+      {selected ? <>
+        <div className="history-row">
+          <button onClick={() => update(clearedScreen)}>All screens</button>
+          <b>{selected[0]!.name}</b>
+          <span>{selected.length === 1 ? "One revision" : !a ? "Choose a before revision" : !b ? "Choose an after revision" : "Choose another revision to start again"}</span>
+        </div>
+        <HistoryStrip key={`screen:${selected[0]!.product}:${selected[0]!.id}`} rows={selected} caption={row => row.date.slice(0,10) || row.run}
+          badge={i => i === first ? "A" : i === second ? "B" : ""}
+          pick={i => update(!a || b || i === first ? {...clearedPair,runA:keys[i]!} : {runB:keys[i]!,mode:"swipe",t:"0"})} />
+        {a && b && first !== second && <Comparison key={JSON.stringify([first,second])} {...{a,b,query,update}} />}
+      </> : <>
+        {screen && remote && <p>Screen unavailable in this history.</p>}
+        {groups.length ? <HistoryStrip key="catalog" rows={groups.map(group => group.at(-1)!)} caption={row => row.name}
+          badge={() => ""} pick={i => {
+            const row = groups[i]![0]!;
+            update({...clearedPair,screen:row.id,app:row.product});
+          }} /> : <p>No matching screens. Try clearing filters.</p>}
+      </>}
+    </dialog>
+  );
+}

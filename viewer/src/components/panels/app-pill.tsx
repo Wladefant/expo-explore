@@ -1,6 +1,6 @@
 import { appearanceLabel, type Appearance } from "../../utils/appearance";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Globe, LoaderCircle, Monitor, Search, Smartphone, Tablet } from "lucide-react";
+import { Globe, History, LoaderCircle, Monitor, Search, Smartphone, Tablet } from "lucide-react";
 import { toast } from "sonner";
 import { ExpoLogo } from "../shared/expo-logo";
 import { Menu, type MenuItem } from "../shared/menu";
@@ -165,6 +165,7 @@ type AppPillProps = {
   onChangesOpen: (open: boolean) => void;
   onChangeFocus: (focus: FocusStatus[]) => void;
   onOpenChangedScreen: (screenId: string) => void;
+  onHistory: () => void;
   onReviewAll: () => void;
   onOpenMap: () => void;
   /** Compare anchors the Changes menu to its title, so the pill does not anchor it there. */
@@ -454,6 +455,7 @@ export function AppPill(props: AppPillProps) {
             </Tooltip>
           ) : null}
         </div>
+        <button type="button" className="history-open" title="History" aria-label="History" onClick={props.onHistory}><History size={17} /></button>
         {props.trailing}
         {props.onOpenSearch ? (
           <button type="button" className="collapsed-search" aria-label="Search" onClick={props.onOpenSearch}>
