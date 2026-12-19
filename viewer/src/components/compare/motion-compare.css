@@ -1,0 +1,59 @@
+.motion-compare {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  width: min(100%, 1100px);
+  gap: 8px;
+  padding-block: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.motion-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.motion-tools :is(button, select) {
+  background: var(--screen);
+  color: inherit;
+  font: inherit;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.motion-tools [aria-pressed=true] { background: #245cd1; color: white; }
+.motion-tools input { flex: 1; min-width: 60px; max-width: 520px; }
+.motion-tools output { min-width: 6ch; }
+.motion-stage { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.motion-frames {
+  position: relative;
+  height: 100cqh;
+  max-width: 100cqw;
+  display: flex;
+  isolation: isolate;
+}
+.motion-frames video {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: contain;
+  transform: translateZ(0);
+  border-radius: 12px;
+}
+.motion-divider {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.motion-divider::-webkit-slider-thumb { appearance: none; background: white; width: 3px; height: 100cqh; box-shadow: 0 0 4px #0009; }
+.motion-divider::-moz-range-thumb { background: white; width: 3px; height: 100cqh; box-shadow: 0 0 4px #0009; }

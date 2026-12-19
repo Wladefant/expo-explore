@@ -1,3 +1,4 @@
+import { MotionComparePlayer } from "../compare/motion-compare-player";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ImageOff, ScanSearch } from "lucide-react";
 import type { ChangesMenuData } from "../panels/changes-menu";
@@ -348,6 +349,8 @@ type CompareSectionProps = Omit<CompareControllerOptions, "onEscape"> & {
  */
 export function CompareSection(props: CompareSectionProps) {
   const compare = useCompareController(props);
+  const [failed, setFailed] = useState<typeof compare.screenDiff>();
+  const motion = failed === compare.screenDiff ? undefined : compare.screenDiff?.motion;
   const {
     screen, screenDiff, route, areas, facts, mode, chooseMode, modeOptions, outlines, shownOutlines,
     statusBarIgnored, homeIndicatorIgnored, systemRegions, toggleOutlines, activeArea, flipSide, flip, swipePosition, setSwipePosition, aspect,
@@ -388,30 +391,33 @@ export function CompareSection(props: CompareSectionProps) {
             onPrevious={compare.previous ? () => props.onSelectScreen(compare.previous!.id) : undefined}
             onNext={compare.next ? () => props.onSelectScreen(compare.next!.id) : undefined} />
           <span className="toolbar-divider" aria-hidden="true" />
-          <div className="compare-controls">
-            <ToggleGroup<CompareMode>
-              value={compare.chosenMode}
-              disabled={compare.modesDisabled}
-              options={modeOptions}
-              onChange={chooseMode}
-              ariaLabel="Comparison mode"
-              // The arrow keys step through screens, never through modes. 1, 2 and 3 pick a mode.
-              arrowKeys={false}
-            />
-          </div>
-          <span className="toolbar-divider" aria-hidden="true" />
-          <Tooltip label={screenDiff.accessibilityOnly ? ACCESSIBILITY_ONLY_HIGHLIGHT : "Highlight changes"} shortcut={formatShortcut(SHORTCUTS.compare.outlines)} placement="bottom">
-            <button type="button" className="toolbar-button compare-outlines" aria-label="Highlight changes"
-              aria-pressed={outlines} disabled={areas.length === 0} onClick={toggleOutlines}>
-              <ScanSearch aria-hidden="true" />
-            </button>
-          </Tooltip>
+          {!motion && <>
+            <div className="compare-controls">
+              <ToggleGroup<CompareMode>
+                value={compare.chosenMode}
+                disabled={compare.modesDisabled}
+                options={modeOptions}
+                onChange={chooseMode}
+                ariaLabel="Comparison mode"
+                // The arrow keys step through screens, never through modes. 1, 2 and 3 pick a mode.
+                arrowKeys={false}
+              />
+            </div>
+            <span className="toolbar-divider" aria-hidden="true" />
+            <Tooltip label={screenDiff.accessibilityOnly ? ACCESSIBILITY_ONLY_HIGHLIGHT : "Highlight changes"} shortcut={formatShortcut(SHORTCUTS.compare.outlines)} placement="bottom">
+              <button type="button" className="toolbar-button compare-outlines" aria-label="Highlight changes"
+                aria-pressed={outlines} disabled={areas.length === 0} onClick={toggleOutlines}>
+                <ScanSearch aria-hidden="true" />
+              </button>
+            </Tooltip>
+          </>}
           <WhatChangedPopover facts={factCopies} assistive={assistive} accessibilityOnly={screenDiff.accessibilityOnly}
             layoutShift={compare.layoutShift} measurable={compare.measurable} notes={notes} open={factsOpen} onOpenChange={setFactsOpen} />
         </div>
       </header>
 
-      <div ref={compare.stageRef} className={`compare-stage mode-${mode}`}>
+      {motion ? <MotionComparePlayer key={props.screenId} pair={motion}
+        onFallback={() => setFailed(screenDiff)} /> : <div ref={compare.stageRef} className={`compare-stage mode-${mode}`}>
         {/* Every mode names Before and After in a row above the screenshots. */}
         <CompareStage
           mode={mode}
@@ -430,7 +436,7 @@ export function CompareSection(props: CompareSectionProps) {
           aspect={aspect}
           onAspect={setAspect}
         />
-      </div>
+      </div>}
 
     </section>
   );
