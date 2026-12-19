@@ -1,0 +1,207 @@
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import {
+  check,
+  digest,
+  publish,
+  read,
+  records,
+  run,
+  stat,
+  valid,
+  write,
+} from "./store.mjs";
+
+const str = { type: "string" };
+function* walk(dir, prefix = "") {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const file = path.join(dir, name),
+      s = stat(file);
+    if (s.isDirectory()) yield* walk(file, prefix + name + "/");
+    else {
+      check(s.isFile(), "unsafe input " + file);
+      yield prefix + name;
+    }
+  }
+}
+function convert(input, out, clip) {
+  const settings = clip
+    ? [
+        "-vf",
+        "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:v",
+        "libx264",
+        "-crf",
+        "21",
+        "-movflags",
+        "+faststart",
+      ]
+    : ["-frames:v", "1", "-c:v", "libwebp", "-lossless", "1"];
+  execFileSync("ffmpeg", [
+    "-nostdin",
+    "-v",
+    "error",
+    "-xerror",
+    "-protocol_whitelist",
+    "file",
+    "-i",
+    input,
+    "-map",
+    "0:v:0",
+    "-an",
+    "-map_metadata",
+    "-1",
+    ...settings,
+    out,
+  ]);
+  check(stat(out)?.size, "empty media");
+}
+
+await run(
+  {
+    input: str,
+    id: str,
+    timestamp: str,
+    commit: str,
+    branch: str,
+    pr: str,
+    media: str,
+  },
+  async (store, v) => {
+    const { runs, blobs, root } = store;
+    const input = fs.realpathSync(v.input);
+    const media = fs.realpathSync(v.media ?? input);
+    for (const dir of [input, media])
+      check(
+        !fs.realpathSync(root).startsWith(dir + path.sep) &&
+          !dir.startsWith(fs.realpathSync(root) + path.sep) &&
+          dir !== fs.realpathSync(root),
+        "overlap",
+      );
+    const native = fs.existsSync(path.join(input, "export-manifest.json"));
+    const files = [...walk(input)];
+    const manifest = native
+      ? read(path.join(input, "export-manifest.json"))
+      : null;
+    if (native) {
+      const latest = read(path.join(input, "agent/latest.json"));
+      check(
+        latest.commit_sha === manifest.source_sha &&
+          latest.provenance_verified === true &&
+          latest.provenance_status === "verified_git_tree",
+        "unverified evidence source",
+      );
+      check(
+        manifest.contract === "heylolo-evidence.native-export.v1" &&
+          manifest.native_workspace_valid === true &&
+          manifest.files?.["explore/catalog.json"] &&
+          manifest.files["agent/latest.json"] &&
+          Object.keys(manifest.files).length === files.length - 1,
+        "invalid native export",
+      );
+      check(!v.commit || v.commit === manifest.source_sha, "commit mismatch");
+    }
+    const { id, branch = null, pr = null } = v;
+    check(
+      id && valid(id) && !stat(path.join(runs, id)),
+      "invalid or duplicate id",
+    );
+    const timestamp = new Date(v.timestamp).toISOString();
+    const commit = manifest?.source_sha ?? v.commit;
+    check(/^[a-f0-9]{7,64}$/.test(commit ?? ""), "invalid commit");
+    const stage = fs.mkdtempSync(path.join(runs, ".ingest-"));
+    async function save(source, relative, ext, expected) {
+      const tmp = path.join(stage, ".copy");
+      fs.copyFileSync(source, tmp, fs.constants.COPYFILE_EXCL);
+      const hash = await digest(tmp);
+      if (expected)
+        check(
+          hash === expected.sha256 && stat(tmp).size === expected.bytes,
+          "inventory mismatch " + relative,
+        );
+      const key = hash + ext;
+      const blob = path.join(blobs, key);
+      if (!stat(blob)) fs.renameSync(tmp, blob);
+      else {
+        check(
+          stat(blob).isFile() && (await digest(blob)) === hash,
+          "bad existing blob",
+        );
+        fs.unlinkSync(tmp);
+      }
+      const dest = path.join(stage, relative);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.chmodSync(blob, 0o644);
+      fs.linkSync(blob, dest);
+      return "/blobs/sha256/" + key;
+    }
+    try {
+      if (native)
+        for (const file of files) {
+          if (file === "export-manifest.json") continue;
+          check(
+            manifest.files[file] && /^(agent|explore)\//.test(file),
+            "unexpected export file " + file,
+          );
+          await save(
+            path.join(input, file),
+            file,
+            ".bin",
+            manifest.files[file],
+          );
+        }
+      const groups = new Map();
+      for (const file of walk(media)) {
+        if (!/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)) continue;
+        const source = path.join(media, file);
+        const name = file.replace(/\.[^.]+$/, "");
+        const kind = /\.(mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)
+          ? "video"
+          : "still";
+        const group = groups.get(name) ?? {};
+        check(!group[kind], "ambiguous screen " + name);
+        group[kind] = source;
+        groups.set(name, group);
+      }
+      const screens = [];
+      for (const [name, { video, still }] of groups) {
+        const screen = { name };
+
+        for (const clip of [false, true]) {
+          if (clip && !video) continue;
+          const ext = clip ? ".mp4" : ".webp";
+          const out = path.join(stage, ".encode" + ext);
+          convert(clip ? video : (still ?? video), out, clip);
+          screen[clip ? "clip" : "poster"] = await save(
+            out,
+            "media/" + screens.length + ext,
+            ext,
+          );
+          fs.unlinkSync(out);
+        }
+        screens.push(screen);
+      }
+      check(screens.length, "no media");
+      const record = {
+        owned: [...walk(stage)],
+        schema: 1,
+        id,
+        timestamp,
+        commit,
+        branch,
+        pr,
+        native,
+        screens,
+      };
+      write(path.join(stage, "run.json"), record);
+      fs.chmodSync(stage, 0o755);
+      fs.renameSync(stage, path.join(runs, id));
+      return publish(store, records(store));
+    } finally {
+      fs.rmSync(stage, { recursive: true, force: true });
+    }
+  },
+);

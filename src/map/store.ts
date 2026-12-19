@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import {
   access,
@@ -1042,6 +1043,13 @@ export function shortestReplay(map: ExploreMap, targetScreenId: string): ActionA
   );
 }
 
+export async function artifactDigest(path: string) {
+  const hash = createHash("sha256");
+  const stream = createReadStream(path);
+  for await (const chunk of stream) hash.update(chunk);
+  return { sha256: hash.digest("hex"), bytes: stream.bytesRead };
+}
+
 export async function validateMap(
   map: ExploreMap,
   store: ExploreStore,
@@ -1114,8 +1122,8 @@ export async function validateMap(
         errors.push(`artifact ${artifact.id} is missing`);
         continue;
       }
-      const bytes = await readFile(artifactPath);
-      if (sha256(bytes) !== artifact.sha256 || bytes.length !== artifact.bytes) {
+      const digest = await artifactDigest(artifactPath);
+      if (digest.sha256 !== artifact.sha256 || digest.bytes !== artifact.bytes) {
         errors.push(`artifact ${artifact.id} failed integrity validation`);
       }
     }

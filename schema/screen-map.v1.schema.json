@@ -37,6 +37,22 @@
     "gaps": { "type": "array", "items": { "$ref": "#/$defs/gap" } }
   },
   "$defs": {
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "src", "mimeType"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "src": { "type": "string", "minLength": 1 },
+        "mimeType": { "enum": ["video/mp4", "video/webm", "video/quicktime"] },
+        "poster": { "type": "string", "minLength": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "triggerAction": { "type": "string" },
+        "reducedMotionSrc": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" }
+      }
+    },
     "sourceNavigation": {
       "type": "object",
       "additionalProperties": false,
@@ -243,6 +259,7 @@
         "elementIds"
       ],
       "properties": {
+        "clips": { "type": "array", "items": { "$ref": "#/$defs/clip" } },
         "id": { "$ref": "#/$defs/id" },
         "title": { "type": "string", "minLength": 1 },
         "route": { "type": "string" },
@@ -264,6 +281,7 @@
       "additionalProperties": false,
       "required": ["id", "screenId", "key", "firstSeenAt", "lastSeenAt", "observationIds"],
       "properties": {
+        "clips": { "type": "array", "items": { "$ref": "#/$defs/clip" } },
         "id": { "$ref": "#/$defs/id" },
         "screenId": { "$ref": "#/$defs/id" },
         "key": { "type": "string", "minLength": 1 },
@@ -297,6 +315,7 @@
         "elements"
       ],
       "properties": {
+        "clips": { "type": "array", "items": { "$ref": "#/$defs/clip" } },
         "id": { "$ref": "#/$defs/id" },
         "screenId": { "$ref": "#/$defs/id" },
         "variantId": { "$ref": "#/$defs/id" },

@@ -178,7 +178,37 @@ export type ScreenElement = {
   observationIds: string[];
 };
 
+export type MotionClip = {
+  id: string;
+  /** Artifact path relative to the map root. */
+  src: string;
+  mimeType: "video/mp4" | "video/webm" | "video/quicktime";
+  poster?: string;
+  fps?: number;
+  durationMs?: number;
+  triggerAction?: string;
+  reducedMotionSrc?: string;
+  label?: string;
+};
+
+export type HistoryRun = {
+  runId: string;
+  commitSha: string;
+  prNumber?: number;
+  branch?: string;
+  product?: string;
+  timestamp: string;
+  catalogPath: string;
+};
+
+export type HistoryIndex = {
+  runs: HistoryRun[];
+  /** Screen ID to run IDs, oldest revision first. */
+  screenRevisions?: Record<string, string[]>;
+};
+
 export type Screen = {
+  clips?: MotionClip[];
   id: string;
   title: string;
   route?: string;
@@ -197,6 +227,7 @@ export type Screen = {
 };
 
 export type ScreenVariant = {
+  clips?: MotionClip[];
   id: string;
   screenId: string;
   key: string;
@@ -230,6 +261,7 @@ export type ObservedElement = {
 };
 
 export type Observation = {
+  clips?: MotionClip[];
   id: string;
   screenId: string;
   variantId: string;
@@ -409,6 +441,7 @@ export type Coverage = {
 
 /** A viewer-facing build label and the local-map bundle that supplies its evidence. */
 export type BuildCatalogBuild = {
+  clips?: MotionClip[];
   id: string;
   kind: "build";
   version: string;
@@ -428,6 +461,7 @@ export type BuildCatalogComparison = {
  * separate source-inventory/README provenance for static-reference maps.
  */
 export type BuildCatalog = {
+  historyPath?: "history.json";
   contract: typeof BUILD_CATALOG_CONTRACT;
   name: string;
   currentBuildId: string;

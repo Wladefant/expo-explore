@@ -15,6 +15,7 @@
   "properties": {
     "contract": { "const": "expo.explore.build-catalog.v1" },
     "name": { "$ref": "#/$defs/nonEmptyString" },
+    "historyPath": { "const": "history.json" },
     "currentBuildId": { "$ref": "#/$defs/id" },
     "defaultBaselineBuildId": { "$ref": "#/$defs/id" },
     "builds": {
@@ -31,6 +32,22 @@
     }
   },
   "$defs": {
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "src", "mimeType"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "src": { "type": "string", "minLength": 1 },
+        "mimeType": { "enum": ["video/mp4", "video/webm", "video/quicktime"] },
+        "poster": { "type": "string", "minLength": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "triggerAction": { "type": "string" },
+        "reducedMotionSrc": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" }
+      }
+    },
     "nonEmptyString": {
       "type": "string",
       "minLength": 1,
@@ -42,6 +59,7 @@
       "additionalProperties": false,
       "required": ["id", "kind", "version", "mapDir"],
       "properties": {
+        "clips": { "type": "array", "items": { "$ref": "#/$defs/clip" } },
         "id": { "$ref": "#/$defs/id" },
         "kind": { "const": "build" },
         "version": { "$ref": "#/$defs/nonEmptyString" },

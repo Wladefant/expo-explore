@@ -1,3 +1,4 @@
+import { pairClips, type MotionClip, type MotionPair } from "../components/compare/motion";
 import type {
   Artifact,
   BuildCatalog,
@@ -45,11 +46,55 @@ export const DIFF_LABELS: Record<DiffStatus, string> = {
   variant: "Screen variant",
 };
 
+function isSafeRelativeArtifactPath(path: string | undefined): path is string {
+  if (!path || /[\u0000-\u001f\u007f\\:]/.test(path) || path.startsWith("/")) return false;
+  let decoded = path;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    return false;
+  }
+  if (/[\u0000-\u001f\u007f\\:]/.test(decoded) || decoded.startsWith("/")) return false;
+  return !decoded.split("/").some(seg => seg === "" || seg === "." || seg === "..");
+}
+
+// Clips are optional on older maps. Prefer the selected observation over screen defaults.
+function motionClips(index: MapIndex, build: string, artifacts: Map<string, Artifact>, screenId?: string, observationId?: string, poster?: string) {
+  const observation = observationId ? index.observations.get(observationId) : undefined;
+  const variant = observation?.variantId ? index.variants.get(observation.variantId) : undefined;
+  const screen = screenId ? index.screens.get(screenId) : undefined;
+  const url = (path: string) => {
+    const resolved = artifactUrl(artifacts.get(path), build);
+    if (resolved) return resolved;
+    if (artifacts.size > 0) return undefined;
+    return "/api/builds/" + encodeURIComponent(build) + "/artifacts/" + path.split("/").map(encodeURIComponent).join("/");
+  };
+  return [observation, variant, screen].flatMap(source => {
+    const clips = (source as { clips?: MotionClip[] } | undefined)?.clips ?? [];
+    return clips.flatMap(clip => {
+      if (!isSafeRelativeArtifactPath(clip.src)) return [];
+      if (clip.poster && !isSafeRelativeArtifactPath(clip.poster)) return [];
+      if (clip.reducedMotionSrc && !isSafeRelativeArtifactPath(clip.reducedMotionSrc)) return [];
+      const src = url(clip.src);
+      if (!src) return [];
+      const resolvedPoster = clip.poster ? url(clip.poster) : poster;
+      const resolvedReduced = clip.reducedMotionSrc ? url(clip.reducedMotionSrc) : undefined;
+      return [{
+        ...clip,
+        src,
+        ...(resolvedPoster ? { poster: resolvedPoster } : {}),
+        ...(resolvedReduced ? { reducedMotionSrc: resolvedReduced } : {}),
+      }];
+    });
+  });
+}
+
 export type ScreenDiff = {
   status: DiffStatus;
   changeSummary: string;
   /** Optional explanation shown in the existing What changed slot. */
   note?: string;
+  motion?: MotionPair;
   beforeScreenshot?: string;
   afterScreenshot?: string;
   /** The compared screenshot's recorded width over its height (the full canvas for web pairs), so a frame takes its shape before it loads. */
@@ -330,6 +375,8 @@ export function buildDiff(options: {
   };
   const index = indexMap(map);
   const screens = new Map<string, ScreenDiff>();
+  const baselineMedia = new Map(baselineMap.artifacts.map(item => [item.path, item]));
+  const currentMedia = new Map(currentMap.artifacts.map(item => [item.path, item]));
   for (const screen of projection.screens) {
     const before = screen.before
       ? artifactUrl(screen.before.artifact, screen.before.buildId)
@@ -372,6 +419,10 @@ export function buildDiff(options: {
       after: headDestination ? artifactUrl(borrowedArtifacts.after) : undefined,
     };
     const screenshotAspect = recorded ?? recordedAspect(borrowedArtifacts.after) ?? recordedAspect(borrowedArtifacts.before);
+    const motion = pairClips(
+      motionClips(baselineIndex, baselineBuild.id, baselineMedia, screen.baselineScreenId, screen.before?.observationId, before),
+      motionClips(index, currentBuild.id, currentMedia, screen.currentScreenId, screen.after?.observationId, after),
+    );
     screens.set(screen.id, {
       status: screen.status,
       changeSummary: screen.changeSummary,
@@ -382,6 +433,7 @@ export function buildDiff(options: {
       runtimeEvidenceRefs: reviewSurface?.runtimeEvidenceRefs ?? [],
       noVisibleChange: screen.status === "unchanged" && (reviewSurface?.noVisibleChange ?? false),
       ...(screen.status === "modified" && reviewSurface?.pixelsUnchanged ? { accessibilityOnly: true as const } : {}),
+      ...(motion ? { motion } : {}),
       ...(before ?? borrowed.before ? { beforeScreenshot: (before ?? borrowed.before)! } : {}),
       ...(after ?? borrowed.after ? { afterScreenshot: (after ?? borrowed.after)! } : {}),
       ...(screenshotAspect ? { screenshotAspect } : {}),

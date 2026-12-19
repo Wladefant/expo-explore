@@ -15,7 +15,10 @@ import {
   loadBuildWorkspace,
   type LoadedBuildWorkspace,
 } from "./build-workspace.js";
-import { ExploreError, ExploreStore, getCoverage, validateMap } from "./store.js";
+import { pipeline } from "node:stream/promises";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import type { HistoryIndex } from "../types.js";
+import { artifactDigest, ExploreError, ExploreStore, getCoverage, validateMap } from "./store.js";
 import type { Artifact, BuildWorkspacePayload, Coverage, ExploreMap } from "../types.js";
 
 const DEFAULT_PORT = 4310;
@@ -33,6 +36,9 @@ const MIME_TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".map": "application/json; charset=utf-8",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
@@ -61,6 +67,7 @@ export type ViewerServer = {
 
 export type ViewerServerOptions = {
   root: string;
+  publicOrigin?: string;
   catalog?: string;
   port?: number;
   viewerRoot?: string;
@@ -108,7 +115,57 @@ async function sendFile(
   response.end(headOnly ? undefined : await readFile(path));
 }
 
+type ByteRange = { start: number; end: number };
+
+function byteRanges(header: string, size: number): ByteRange[] {
+  if (!/^bytes=/i.test(header) || !size) return [];
+  const parts = header.slice(6).split(",");
+  // Bound multipart overhead and reject overlapping ranges that amplify a small request.
+  if (parts.length > 16) return [];
+  const ranges: ByteRange[] = [];
+  for (const part of parts) {
+    const match = /^(\d*)-(\d*)$/.exec(part.trim());
+    if (!match || (!match[1] && !match[2])) return [];
+    const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+    const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+    if (start >= size) continue;
+    if (start > end || ranges.some(range => range.start <= end && range.end >= start)) return [];
+    ranges.push({ start, end });
+  }
+  return ranges;
+}
+
+async function sendMultipart(
+  handle: import("node:fs/promises").FileHandle,
+  response: ServerResponse,
+  ranges: ByteRange[],
+  mime: string,
+  size: number,
+) {
+  const boundary = randomBytes(16).toString("hex");
+  const parts = ranges.map(({ start, end }) => ({
+    start, end,
+    prefix: `--${boundary}\r\nContent-Type: ${mime}\r\nContent-Range: bytes ${start}-${end}/${size}\r\n\r\n`,
+  }));
+  const footer = `--${boundary}--\r\n`;
+  const length = parts.reduce((sum, part) =>
+    sum + part.prefix.length + part.end - part.start + 1 + 2, footer.length);
+  response.writeHead(206, {
+    "Content-Type": `multipart/byteranges; boundary=${boundary}`,
+    "Content-Length": length,
+  });
+  await pipeline(async function* () {
+    for (const { prefix, start, end } of parts) {
+      yield prefix;
+      yield* handle.createReadStream({ start, end, autoClose: false });
+      yield "\r\n";
+    }
+    yield footer;
+  }, response);
+}
+
 async function sendVerifiedArtifact(
+  request: IncomingMessage,
   response: ServerResponse,
   artifact: Artifact,
   validated: ValidatedArtifact,
@@ -125,6 +182,40 @@ async function sendVerifiedArtifact(
     if (!sameFileIdentity(validated.identity, before)) {
       throw new ExploreError(`Artifact is no longer the validated file: ${artifact.path}`);
     }
+    const etag = '"' + validated.sha256 + '"';
+    const headers = { ...SECURITY_HEADERS, "Cache-Control": cacheControl, ETag: etag };
+    if (request.headers["if-none-match"]?.split(",").some(value =>
+      ["*", etag].includes(value.trim().replace(/^W\//, "")))) {
+      response.writeHead(304, headers).end();
+      return;
+    }
+    const mime = MIME_TYPES[extname(artifact.path).toLowerCase()];
+    if (mime?.startsWith("video/")) {
+      const size = validated.bytes;
+      const ifRange = request.headers["if-range"];
+      const header = !headOnly && (!ifRange || ifRange === etag) ? request.headers.range : undefined;
+      const ranges = header === undefined ? [] : byteRanges(header, size);
+      const range = ranges[0];
+      response.setHeader("Accept-Ranges", "bytes");
+      if (header !== undefined && !range) {
+        response.writeHead(416, { ...SECURITY_HEADERS, "Content-Range": `bytes */${size}`, "Content-Length": 0 }).end();
+        return;
+      }
+      if (ranges.length > 1) {
+        for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
+        await sendMultipart(handle, response, ranges, mime, size);
+        return;
+      }
+      if (range) response.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
+      response.writeHead(range ? 206 : 200, {
+        ...headers,
+        "Content-Type": mime,
+        "Content-Length": range ? range.end - range.start + 1 : size,
+      });
+      if (headOnly || !size) response.end();
+      else await pipeline(handle.createReadStream({ ...range, autoClose: false }), response);
+      return;
+    }
     const bytes = await handle.readFile();
     const after = fileIdentity(await handle.stat({ bigint: true }));
     if (!sameFileIdentity(before, after)) {
@@ -138,8 +229,7 @@ async function sendVerifiedArtifact(
       throw new ExploreError(`Artifact hash does not match the map: ${artifact.path}`);
     }
     response.writeHead(200, {
-      ...SECURITY_HEADERS,
-      "Cache-Control": cacheControl,
+      ...headers,
       "Content-Length": bytes.length,
       "Content-Type": artifact.mimeType || MIME_TYPES[extname(validated.resolvedPath).toLowerCase()]
         || "application/octet-stream",
@@ -155,8 +245,10 @@ function artifactCacheControl(
   artifact: Artifact,
 ): { ok: true; value: string } | { ok: false; error: string } {
   const hashes = requestUrl.searchParams.getAll("sha256");
-  if (hashes.length === 0) return { ok: true, value: "private, no-cache" };
-  if (hashes.length !== 1 || hashes[0] !== artifact.sha256) {
+  if (!hashes.length && !artifact.path.endsWith(artifact.sha256 + extname(artifact.path))) {
+    return { ok: true, value: "private, no-cache" };
+  }
+  if (hashes.length && (hashes.length !== 1 || hashes[0] !== artifact.sha256)) {
     return { ok: false, error: "Artifact content hash does not match the current map" };
   }
   return { ok: true, value: "private, max-age=31536000, immutable" };
@@ -261,13 +353,12 @@ async function validateViewerArtifacts(
       next.set(artifact.path, cached);
       continue;
     }
-    const bytes = await readFile(artifactPath);
+    const digest = await artifactDigest(artifactPath);
     const after = fileIdentity(await lstat(artifactPath, { bigint: true }));
     if (!sameFileIdentity(identity, after)) {
       throw new ExploreError(`artifact ${artifact.id} changed while it was being validated`);
     }
-    const sha256 = createHash("sha256").update(bytes).digest("hex");
-    if (bytes.length !== artifact.bytes || sha256 !== artifact.sha256) {
+    if (digest.bytes !== artifact.bytes || digest.sha256 !== artifact.sha256) {
       throw new ExploreError(`artifact ${artifact.id} failed integrity validation`);
     }
     next.set(artifact.path, {
@@ -451,7 +542,12 @@ function createWorkspaceSnapshotReader(catalogPath: string) {
   };
 }
 
-function isTrustedRequest(request: IncomingMessage): boolean {
+function isTrustedRequest(request: IncomingMessage, publicOrigin?: URL): boolean {
+  if (publicOrigin) {
+    return request.headers.host?.toLowerCase() === publicOrigin.host &&
+      (!request.headers.origin || request.headers.origin === publicOrigin.origin) &&
+      request.headers["sec-fetch-site"] !== "cross-site";
+  }
   const localPort = request.socket.localPort;
   if (!localPort) return false;
   const host = request.headers.host?.toLowerCase();
@@ -489,11 +585,38 @@ type ViewerSource =
     readSnapshot: () => Promise<WorkspaceSnapshot>;
   };
 
+let validateHistory: import("ajv").ValidateFunction<HistoryIndex> | undefined;
+
+async function readHistory(path: string): Promise<HistoryIndex | undefined> {
+  const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (!info) return;
+  if (!info.isFile()) throw new ExploreError("Expected a regular history file");
+  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    const history: unknown = JSON.parse(await handle.readFile("utf8"));
+    const schema = new URL("../../schema/history.v1.schema.json", import.meta.url);
+    validateHistory ??= new Ajv2020().compile<HistoryIndex>(JSON.parse(await readFile(schema, "utf8")));
+    if (!validateHistory(history)) throw new ExploreError("Invalid history schema");
+    const ids = new Set(history.runs.map(run => run.runId));
+    if (ids.size !== history.runs.length ||
+      Object.values(history.screenRevisions ?? {}).some(chain => chain.some(id => !ids.has(id)))) {
+      throw new ExploreError("Duplicate or unknown history run ID");
+    }
+    return history;
+  } finally {
+    await handle.close();
+  }
+}
+
 function createRequestHandler(
   source: ViewerSource,
   viewerRoot: string,
   sessionCookie: string,
   sessionToken: string,
+  historyPath: string,
+  publicOrigin?: URL,
 ) {
   return async (
     request: IncomingMessage,
@@ -502,7 +625,7 @@ function createRequestHandler(
     try {
       const headOnly = request.method === "HEAD";
       const requestUrl = new URL(request.url ?? "/", `http://${DEFAULT_HOST}`);
-      if (!isTrustedRequest(request)) {
+      if (!isTrustedRequest(request, publicOrigin)) {
         sendJson(response, 403, { ok: false, error: "Untrusted viewer request" }, headOnly);
         return;
       }
@@ -521,6 +644,12 @@ function createRequestHandler(
         !hasViewerSession(request, sessionCookie, sessionToken)
       ) {
         sendJson(response, 401, { ok: false, error: "Viewer session required" }, headOnly);
+        return;
+      }
+
+      if (requestUrl.pathname === "/api/history") {
+        const history = await readHistory(historyPath);
+        sendJson(response, history ? 200 : 404, history ?? { ok: false, error: "History not found" }, headOnly);
         return;
       }
 
@@ -558,7 +687,7 @@ function createRequestHandler(
       if (requestUrl.pathname.startsWith(ARTIFACT_PREFIX) && source.mode === "map") {
         const artifactPath = decodeRequestPath(requestUrl.pathname.slice(ARTIFACT_PREFIX.length));
         const snapshot = await source.readSnapshot();
-        const artifact = snapshot.map.artifacts.find((candidate) => candidate.path === artifactPath);
+        const artifact = snapshot.map.artifacts.find((candidate) => candidate.path.replaceAll("\\", "/") === artifactPath);
         if (!artifact) {
           sendJson(response, 404, { ok: false, error: "Artifact not found" }, headOnly);
           return;
@@ -580,6 +709,7 @@ function createRequestHandler(
           throw new ExploreError(`Artifact was not validated: ${artifact.path}`);
         }
         await sendVerifiedArtifact(
+          request,
           response,
           artifact,
           validated,
@@ -642,7 +772,7 @@ function createRequestHandler(
           sendJson(response, 404, { ok: false, error: "Build not found" }, headOnly);
           return;
         }
-        const artifact = build.map.artifacts.find((candidate) => candidate.path === artifactPath);
+        const artifact = build.map.artifacts.find((candidate) => candidate.path.replaceAll("\\", "/") === artifactPath);
         if (!artifact) {
           sendJson(response, 404, { ok: false, error: "Artifact not found" }, headOnly);
           return;
@@ -664,6 +794,7 @@ function createRequestHandler(
           throw new ExploreError(`Artifact was not validated for ${buildId}: ${artifact.path}`);
         }
         await sendVerifiedArtifact(
+          request,
           response,
           artifact,
           validated,
@@ -685,7 +816,7 @@ function createRequestHandler(
         resolve(viewerRoot, "index.html"),
         "no-store",
         headOnly,
-        { "Set-Cookie": `${sessionCookie}=${sessionToken}; HttpOnly; SameSite=Strict; Path=/` },
+        { "Set-Cookie": `${sessionCookie}=${sessionToken}; HttpOnly; SameSite=Strict; Path=/${publicOrigin ? "; Secure" : ""}` },
       );
 
       const decodedPath = decodeRequestPath(requestUrl.pathname);
@@ -794,16 +925,20 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
 
   const sessionToken = randomBytes(24).toString("base64url");
   const sessionCookie = `${SESSION_COOKIE_PREFIX}${randomBytes(8).toString("hex")}`;
+  const publicOrigin = options.publicOrigin ? new URL(options.publicOrigin) : undefined;
+  if (publicOrigin && publicOrigin.protocol !== "https:") throw new ExploreError("Expected an HTTPS viewer origin");
   const handler = createRequestHandler(
     source,
     viewerRoot,
     sessionCookie,
     sessionToken,
+    resolve(options.catalog ? dirname(options.catalog) : options.root, "history.json"),
+    publicOrigin,
   );
   const server = createServer((request, response) => void handler(request, response));
-  const host = DEFAULT_HOST;
+  const host = publicOrigin ? "0.0.0.0" : DEFAULT_HOST;
   const port = await listen(server, host, options.port);
-  const url = `http://${host}:${port}/`;
+  const url = publicOrigin?.href ?? `http://${host}:${port}/`;
   let closePromise: Promise<void> | undefined;
   return {
     server,

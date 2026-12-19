@@ -3,6 +3,7 @@
  * the pinned release is in the cache, then runs it with the arguments, passing its output and exit code through.
  * A failed fetch answers in agent-device's JSON envelope, so callers report it like any controller failure.
  */
+import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { ensureController, type ControllerName } from "../shared/controller-cache.js";
 
@@ -19,6 +20,12 @@ async function main(): Promise<number> {
     process.stdout.write(JSON.stringify({ success: false, error: { code: failure.code ?? "CONTROLLER_DOWNLOAD_FAILED",
       message: failure.message ?? String(error), ...(failure.nextAction ? { hint: failure.nextAction } : {}) } }));
     return 1;
+  }
+  // Windows terminates the launcher without running SIGTERM handlers. Avoid an orphan controller.
+  if (process.platform === "win32") {
+    process.argv = [process.execPath, bin, ...args];
+    await import(pathToFileURL(bin).href);
+    return Number(process.exitCode ?? 0);
   }
   return new Promise(resolve => {
     const child = spawn(process.execPath, [bin, ...args], { stdio: "inherit" });
