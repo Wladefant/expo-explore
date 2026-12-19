@@ -69,7 +69,7 @@ export function publish({ root, runs }, list) {
   check(list.length, "no runs");
   const current = list.at(-1).id;
   const chains = new Map();
-  const history = list.map(({ screens, owned, ...meta }) => {
+  const history = list.map(({ screens, owned: _owned, ...meta }) => {
     const changedScreens = [];
     for (const screen of screens) {
       const chain = chains.get(screen.name) ?? [];
@@ -92,6 +92,9 @@ export function publish({ root, runs }, list) {
     write(tmp, {
       schema: 1,
       current,
+      currentBuildId: current,
+      defaultBaselineBuildId: list.slice(0, -1).reverse()
+        .find((run) => run.screens.some((screen) => screen.poster))?.id,
       runs: history,
       screens: Object.fromEntries(chains),
     });

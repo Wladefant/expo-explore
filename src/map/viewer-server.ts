@@ -1,3 +1,5 @@
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import {
   createServer,
   type IncomingMessage,
@@ -78,6 +80,8 @@ function isWithin(parent: string, candidate: string): boolean {
   return Boolean(path) && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 }
 
+const compress = promisify(gzip);
+
 function sendJson(
   response: ServerResponse,
   status: number,
@@ -85,7 +89,7 @@ function sendJson(
   headOnly = false,
   headers: Record<string, string> = {},
 ): void {
-  const body = Buffer.from(`${JSON.stringify(value)}\n`, "utf8");
+  const body = Buffer.isBuffer(value) ? value : Buffer.from(`${JSON.stringify(value)}\n`, "utf8");
   response.writeHead(status, {
     ...SECURITY_HEADERS,
     "Cache-Control": "no-store",
@@ -542,10 +546,17 @@ function createWorkspaceSnapshotReader(catalogPath: string) {
   };
 }
 
-function isTrustedRequest(request: IncomingMessage, publicOrigin?: URL): boolean {
+function isTrustedRequest(request: IncomingMessage, pathname: string, publicOrigin?: URL): boolean {
   if (publicOrigin) {
-    return request.headers.host?.toLowerCase() === publicOrigin.host &&
-      (!request.headers.origin || request.headers.origin === publicOrigin.origin) &&
+    if (request.headers.host?.toLowerCase() !== publicOrigin.host) return false;
+    // Access redirects can carry a foreign or opaque origin on the initial document.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      !pathname.startsWith("/api/") &&
+      request.headers["sec-fetch-mode"] === "navigate" &&
+      request.headers["sec-fetch-dest"] === "document"
+    ) return true;
+    return (!request.headers.origin || request.headers.origin === publicOrigin.origin) &&
       request.headers["sec-fetch-site"] !== "cross-site";
   }
   const localPort = request.socket.localPort;
@@ -625,7 +636,7 @@ function createRequestHandler(
     try {
       const headOnly = request.method === "HEAD";
       const requestUrl = new URL(request.url ?? "/", `http://${DEFAULT_HOST}`);
-      if (!isTrustedRequest(request, publicOrigin)) {
+      if (!isTrustedRequest(request, requestUrl.pathname, publicOrigin)) {
         sendJson(response, 403, { ok: false, error: "Untrusted viewer request" }, headOnly);
         return;
       }
@@ -721,6 +732,7 @@ function createRequestHandler(
 
       if (requestUrl.pathname === "/api/workspace" && source.mode === "workspace") {
         const snapshot = await source.readSnapshot();
+        response.setHeader("Vary", "Accept-Encoding");
         if (request.headers["if-none-match"] === snapshot.etag) {
           response.writeHead(304, {
             ...SECURITY_HEADERS,
@@ -730,7 +742,15 @@ function createRequestHandler(
           response.end();
           return;
         }
-        sendJson(response, 200, snapshot.payload, headOnly, {
+        // The container also serves this route directly, without nginx.
+        const json = Buffer.from(`${JSON.stringify(snapshot.payload)}\n`);
+        const acceptsGzip = request.headers["accept-encoding"]?.split(",").some((entry) => {
+          const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
+          return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
+        });
+        const compressed = acceptsGzip && json.length >= 1024;
+        if (compressed) response.setHeader("Content-Encoding", "gzip");
+        sendJson(response, 200, compressed ? await compress(json) : json, headOnly, {
           ETag: snapshot.etag,
           "Cache-Control": "private, no-cache",
         });

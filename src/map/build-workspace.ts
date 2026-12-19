@@ -562,16 +562,25 @@ export async function loadBuildWorkspace(catalogPath: string): Promise<LoadedBui
     builds.set(build.descriptor.id, build);
   }
 
-  let selected:
-    | { comparison: BuildComparison; path: string }
-    | undefined;
-  for (const descriptor of catalog.comparisons) {
+  // Keep the displayed pair and its reviewed evidence together. Later catalog
+  // entries break ties when imported runs share the same capture timestamp.
+  const ordered = [...loadedBuilds].reverse().sort((a, b) =>
+    Date.parse(b.map.run.createdAt) - Date.parse(a.map.run.createdAt));
+  const rank = new Map(ordered.map((build, index) => [build.descriptor.id, index]));
+  const baselineRank = (id: string) => {
+    const hasScreenshot = builds.get(id)?.map.artifacts.some((item) => item.kind === "screenshot");
+    return rank.get(id)! + (hasScreenshot ? 0 : ordered.length);
+  };
+  const pairs = [...catalog.comparisons].sort((a, b) =>
+    rank.get(a.currentBuildId)! - rank.get(b.currentBuildId)! ||
+    baselineRank(a.baselineBuildId) - baselineRank(b.baselineBuildId));
+  let selected: { comparison: BuildComparison; path: string } | undefined;
+  for (const descriptor of pairs) {
     const loaded = await loadComparison(root, descriptor, builds);
-    if (
-      descriptor.currentBuildId === catalog.currentBuildId
-      && descriptor.baselineBuildId === catalog.defaultBaselineBuildId
-    ) {
+    if (!selected) {
       selected = loaded;
+      catalog.currentBuildId = descriptor.currentBuildId;
+      catalog.defaultBaselineBuildId = descriptor.baselineBuildId;
     }
   }
   if (!selected) {
