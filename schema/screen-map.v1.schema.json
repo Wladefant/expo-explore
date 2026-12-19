@@ -94,7 +94,7 @@
         "label": { "type": "string", "minLength": 1 }
       }
     },
-    "controller": { "enum": ["agent-device", "argent", "playwright"] },
+    "controller": { "enum": ["wda", "agent-device", "argent", "playwright"] },
     "actionKind": {
       "enum": ["press", "fill", "swipe", "back", "dismiss", "deep-link", "key", "other"]
     },

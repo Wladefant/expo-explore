@@ -1,5 +1,7 @@
 # Expo Explore
 
+[Phone Atlas](docs/PHONE-ATLAS-ARCHITECTURE.md) captures physical iPhone interactions, transition clips and screen history through WebDriverAgent on Windows or macOS.
+
 Explore maps your app with screenshots connected by the taps and links between them. On each pull request it captures the screens the PR changes, before and after, and posts a visual review. It runs [web apps](#review-a-web-app) in Playwright Chromium and [iOS and Android apps](#review-a-mobile-app) on Expo Simulators or a local simulator on your Mac.
 
 <picture>

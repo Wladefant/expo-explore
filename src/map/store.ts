@@ -429,7 +429,7 @@ export class ExploreStore {
     if (!(await pathExists(source))) throw new ExploreError(`Artifact not found: ${source}`);
     const bytes = await readFile(source);
     const extension = extname(source) || (kind === "screenshot" ? ".png" : ".txt");
-    const category = kind === "screenshot" ? "screenshots" : "accessibility";
+    const category = kind === "video" ? "videos" : kind === "screenshot" ? "screenshots" : "accessibility";
     const destination = join(this.artifactsDir, category, `${observationId}${extension}`);
     const dimensions =
       kind === "screenshot" &&
@@ -438,7 +438,7 @@ export class ExploreStore {
         ? { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
         : {};
     const mimeType =
-      extension.toLowerCase() === ".png"
+      extension === ".mp4" ? "video/mp4" : extension === ".webp" ? "image/webp" : extension.toLowerCase() === ".png"
         ? "image/png"
         : extension.toLowerCase() === ".jpg" || extension.toLowerCase() === ".jpeg"
           ? "image/jpeg"
@@ -449,7 +449,7 @@ export class ExploreStore {
       artifact: {
         id: newId("artifact"),
         kind,
-        path: relative(this.root, destination),
+        path: relative(this.root, destination).replaceAll("\\", "/"),
         sha256: sha256(bytes),
         bytes: bytes.length,
         mimeType,
