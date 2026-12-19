@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atlas · Evidence history</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      background: #101620;
+      color: #f5f7fb;
+      margin: 3vw;
+    }
+    select {
+      max-width: 90%;
+      font: inherit;
+      padding: 0.5rem;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+      gap: 2rem;
+    }
+    figure {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    img,
+    video {
+      width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      background: #090e16;
+    }
+    figcaption {
+      padding: 0.75rem 0;
+    }
+  </style>
+  <h1>Atlas</h1>
+  <label
+    >Evidence run
+    <select></select
+  ></label>
+  <p role="status">Loading history…</p>
+  <main></main>
+  <script type="module">
+    const picker = document.querySelector("select"),
+      status = document.querySelector("p"),
+      grid = document.querySelector("main");
+    try {
+      const history = await (await fetch("/history.json")).json();
+      for (const r of history.runs.reverse()) {
+        picker.add(
+          new Option(
+            [
+              r.timestamp,
+              r.branch,
+              r.pr && "#" + r.pr,
+              r.commit.slice(0, 8),
+              r.id,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            r.id,
+          ),
+        );
+      }
+      function show() {
+        const run = history.runs.find((r) => r.id === picker.value);
+        grid.replaceChildren();
+        const changed = new Set(run.changedScreens);
+        for (const [name, chain] of Object.entries(history.screens)) {
+          const rev = chain.find((r) => r.run === run.id);
+          if (!rev) continue;
+          const figure = document.createElement("figure"),
+            caption = document.createElement("figcaption");
+          caption.textContent = name + (changed.has(name) ? " · Changed" : "");
+          const media = document.createElement(rev.clip ? "video" : "img");
+          if (rev.clip) {
+            media.controls = true;
+            media.preload = "none";
+            media.poster = rev.poster;
+            media.playsInline = true;
+          } else {
+            media.loading = "lazy";
+            media.alt = name;
+          }
+          media.src = rev.clip || rev.poster;
+          figure.append(caption, media);
+          grid.append(figure);
+        }
+        status.textContent =
+          grid.children.length +
+          " screens · " +
+          changed.size +
+          " new or changed";
+      }
+      picker.onchange = show;
+      show();
+    } catch {
+      status.textContent = "History unavailable. Reload to try again.";
+    }
+  </script>
+</html>
