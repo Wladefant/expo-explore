@@ -20,7 +20,13 @@ function label(...values: unknown[]): string {
 
 function media(...values: unknown[]) {
   const path = label(...values);
-  return /^(?:[a-z][\w+.-]*:|[/\\]{2})/i.test(path) && !/^https?:\/\//i.test(path) ? "" : path;
+  if (!path || /[\u0000-\u001f\u007f]/.test(path) || /^[/\\]{2}/.test(path) || path.includes("\\")) return "";
+  try {
+    const parsed = new URL(path, "https://example.invalid");
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? path : "";
+  } catch {
+    return "";
+  }
 }
 
 // Accept {runs:[{sha, product, branch, pr, date, screens:[{id,name,poster,clips,changed}]}]}.
@@ -75,7 +81,13 @@ export function revisionKeys(rows: Revision[]) {
     if (seen.has(row.sha)) repeated.add(row.sha);
     seen.add(row.sha);
   }
-  return rows.map(row => repeated.has(row.sha) ? row.run : row.sha);
+  const counts = new Map<string, number>();
+  return rows.map(row => {
+    const base = repeated.has(row.sha) ? row.run : row.sha;
+    const n = counts.get(base) ?? 0;
+    counts.set(base, n + 1);
+    return n === 0 ? base : `${base}#${n + 1}`;
+  });
 }
 
 export function windowRange(count: number, left: number, width: number, pitch: number) {

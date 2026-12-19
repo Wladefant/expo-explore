@@ -122,13 +122,13 @@ export function HistoryTimeline({map,index,changed,query,update}: Navigation & {
           <b>{selected[0]!.name}</b>
           <span>{selected.length === 1 ? "One revision" : !a ? "Choose a before revision" : !b ? "Choose an after revision" : "Choose another revision to start again"}</span>
         </div>
-        <HistoryStrip rows={selected} caption={row => row.date.slice(0,10) || row.run}
+        <HistoryStrip key={`screen:${selected[0]!.product}:${selected[0]!.id}`} rows={selected} caption={row => row.date.slice(0,10) || row.run}
           badge={i => i === first ? "A" : i === second ? "B" : ""}
           pick={i => update(!a || b || i === first ? {...clearedPair,runA:keys[i]!} : {runB:keys[i]!,mode:"swipe",t:"0"})} />
         {a && b && first !== second && <Comparison key={JSON.stringify([first,second])} {...{a,b,query,update}} />}
       </> : <>
         {screen && remote && <p>Screen unavailable in this history.</p>}
-        {groups.length ? <HistoryStrip rows={groups.map(group => group.at(-1)!)} caption={row => row.name}
+        {groups.length ? <HistoryStrip key="catalog" rows={groups.map(group => group.at(-1)!)} caption={row => row.name}
           badge={() => ""} pick={i => {
             const row = groups[i]![0]!;
             update({...clearedPair,screen:row.id,app:row.product});

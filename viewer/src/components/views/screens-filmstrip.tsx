@@ -366,12 +366,13 @@ export function HistoryStrip({ rows, caption, badge, pick }: {
 }) {
   const [measure, size] = useSize();
   const [left, setLeft] = useState(0);
-  const [start,end] = windowRange(rows.length,left,size.width,PITCH);
+  const clampedLeft = Math.min(left, Math.max(0, rows.length * PITCH - size.width));
+  const [start,end] = windowRange(rows.length,clampedLeft,size.width,PITCH);
   return (
     <div ref={measure} className="history-strip" tabIndex={0} onScroll={event => setLeft(event.currentTarget.scrollLeft)}>
       <div style={{width: rows.length * PITCH, display: "flex", paddingLeft: start * PITCH}}>
         {rows.slice(start,end).map((row,i) => (
-          <HistoryCard key={JSON.stringify([row.product,row.id,row.run])} row={row}
+          <HistoryCard key={JSON.stringify([row.product,row.id,row.run,start+i])} row={row}
             caption={caption(row)} badge={badge(start+i)} pick={() => pick(start+i)} />
         ))}
       </div>

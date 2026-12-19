@@ -455,7 +455,7 @@ export function AppPill(props: AppPillProps) {
             </Tooltip>
           ) : null}
         </div>
-        <button className="history-open" title="History" aria-label="History" onClick={props.onHistory}><History size={17} /></button>
+        <button type="button" className="history-open" title="History" aria-label="History" onClick={props.onHistory}><History size={17} /></button>
         {props.trailing}
         {props.onOpenSearch ? (
           <button type="button" className="collapsed-search" aria-label="Search" onClick={props.onOpenSearch}>
