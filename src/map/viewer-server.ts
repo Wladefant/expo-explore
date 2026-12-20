@@ -73,6 +73,8 @@ export type ViewerServerOptions = {
   catalog?: string;
   port?: number;
   viewerRoot?: string;
+  /** Optional trusted, read-only atlas-v2 publication directory. */
+  atlasRoot?: string;
 };
 
 function isWithin(parent: string, candidate: string): boolean {
@@ -100,6 +102,17 @@ function sendJson(
   response.end(headOnly ? undefined : body);
 }
 
+async function encode(response: ServerResponse, bytes: Buffer): Promise<Buffer> {
+  response.setHeader("Vary", "Accept-Encoding");
+  const gzipAccepted = response.req.headers["accept-encoding"]?.split(",").some(entry => {
+    const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
+    return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
+  });
+  if (!gzipAccepted || bytes.length < 256) return bytes;
+  response.setHeader("Content-Encoding", "gzip");
+  return compress(bytes);
+}
+
 async function sendFile(
   response: ServerResponse,
   path: string,
@@ -109,14 +122,15 @@ async function sendFile(
 ): Promise<void> {
   const info = await stat(path);
   if (!info.isFile()) throw new ExploreError(`Viewer asset is not a file: ${path}`);
+  const body = /\.(html|css|js|json)$/.test(path) ? await encode(response, await readFile(path)) : undefined;
   response.writeHead(200, {
     ...SECURITY_HEADERS,
     "Cache-Control": cacheControl,
-    "Content-Length": info.size,
+    "Content-Length": body?.length ?? info.size,
     "Content-Type": MIME_TYPES[extname(path).toLowerCase()] ?? "application/octet-stream",
     ...headers,
   });
-  response.end(headOnly ? undefined : await readFile(path));
+  response.end(headOnly ? undefined : body ?? await readFile(path));
 }
 
 type ByteRange = { start: number; end: number };
@@ -171,10 +185,11 @@ async function sendMultipart(
 async function sendVerifiedArtifact(
   request: IncomingMessage,
   response: ServerResponse,
-  artifact: Artifact,
+  artifact: Pick<Artifact, "path" | "bytes" | "sha256" | "mimeType">,
   validated: ValidatedArtifact,
   headOnly: boolean,
   cacheControl: string,
+  stream = false,
 ): Promise<void> {
   // Open the exact canonical path that validation bound to this artifact, then compare the
   // descriptor identity with that validation result. O_NOFOLLOW protects the final component;
@@ -194,7 +209,7 @@ async function sendVerifiedArtifact(
       return;
     }
     const mime = MIME_TYPES[extname(artifact.path).toLowerCase()];
-    if (mime?.startsWith("video/")) {
+    if (mime && (stream || mime.startsWith("video/"))) {
       const size = validated.bytes;
       const ifRange = request.headers["if-range"];
       const header = !headOnly && (!ifRange || ifRange === etag) ? request.headers.range : undefined;
@@ -627,6 +642,7 @@ function createRequestHandler(
   sessionCookie: string,
   sessionToken: string,
   historyPath: string,
+  atlasRoot?: string,
   publicOrigin?: URL,
 ) {
   return async (
@@ -645,22 +661,61 @@ function createRequestHandler(
         return;
       }
 
-      if (requestUrl.pathname === "/api/health") {
+      if (requestUrl.pathname === "/api/health" || requestUrl.pathname === "/healthz") {
         sendJson(response, 200, { ok: true }, headOnly);
         return;
       }
 
+      const path = requestUrl.pathname;
+      const publication = /^\/(?:history(?:\.v1)?\.json|agent\/latest\.json|explore\/catalog\.json|blobs\/)/.test(path);
       if (
-        requestUrl.pathname.startsWith("/api/") &&
+        (path.startsWith("/api/") || publication) &&
         !hasViewerSession(request, sessionCookie, sessionToken)
       ) {
         sendJson(response, 401, { ok: false, error: "Viewer session required" }, headOnly);
         return;
       }
 
-      if (requestUrl.pathname === "/api/history") {
-        const history = await readHistory(historyPath);
-        sendJson(response, history ? 200 : 404, history ?? { ok: false, error: "History not found" }, headOnly);
+      if (path === "/api/history" || path === "/history.v1.json" || (!atlasRoot && path === "/history.json")) {
+        const history = await readHistory(atlasRoot ? resolve(atlasRoot, "history.v1.json") : historyPath);
+        if (!history) sendJson(response, 404, { ok: false, error: "History not found" }, headOnly);
+        else sendJson(response, 200, await encode(response, Buffer.from(JSON.stringify(history))), headOnly,
+          { "Cache-Control": "no-cache" });
+        return;
+      }
+
+      if (publication) {
+        const blob = /^\/blobs\/sha256\/([a-f0-9]{64})\.(mp4|webp)$/.exec(path);
+        const current = path === "/agent/latest.json" || path === "/explore/catalog.json";
+        if (!atlasRoot || (!blob && !current && path !== "/history.json")) {
+          sendJson(response, 404, { ok: false }, headOnly);
+          return;
+        }
+        const file = resolve(atlasRoot, current ? "runs/current" : ".", path.slice(1));
+        const canonical = await realpath(file).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error;
+        });
+        if (!canonical || !isWithin(atlasRoot, canonical) || (!current && canonical !== file)) {
+          sendJson(response, 404, { ok: false }, headOnly);
+          return;
+        }
+        if (blob) {
+          const info = await stat(canonical, { bigint: true });
+          if (!info.isFile()) throw new ExploreError("Expected a published blob");
+          const bytes = Number(info.size);
+          // Ingestion hashes each derivative before publishing it. Never rehash a movie per seek.
+          await sendVerifiedArtifact(request, response,
+            { path, bytes, sha256: blob[1]!, mimeType: MIME_TYPES[extname(path)]! },
+            { resolvedPath: canonical, identity: fileIdentity(info), bytes, sha256: blob[1]! },
+            headOnly, "public, max-age=31536000, immutable", true);
+        } else {
+          await sendFile(response, canonical, "no-cache", headOnly);
+        }
+        return;
+      }
+
+      if (path === "/api/workspace" && source.mode === "map") {
+        response.writeHead(204, { ...SECURITY_HEADERS, "Cache-Control": "no-store" }).end();
         return;
       }
 
@@ -688,7 +743,7 @@ function createRequestHandler(
         sendJson(
           response,
           200,
-          { map: snapshot.map, coverage: snapshot.coverage },
+          await encode(response, Buffer.from(JSON.stringify({ map: snapshot.map, coverage: snapshot.coverage }))),
           headOnly,
           { ETag: snapshot.etag, "Cache-Control": "private, no-cache" },
         );
@@ -744,20 +799,14 @@ function createRequestHandler(
         }
         // The container also serves this route directly, without nginx.
         const json = Buffer.from(`${JSON.stringify(snapshot.payload)}\n`);
-        const acceptsGzip = request.headers["accept-encoding"]?.split(",").some((entry) => {
-          const [encoding, quality] = entry.trim().toLowerCase().split(/\s*;\s*q=/);
-          return encoding === "gzip" && (quality === undefined || Number(quality) > 0);
-        });
-        const compressed = acceptsGzip && json.length >= 1024;
-        if (compressed) response.setHeader("Content-Encoding", "gzip");
-        sendJson(response, 200, compressed ? await compress(json) : json, headOnly, {
+        sendJson(response, 200, await encode(response, json), headOnly, {
           ETag: snapshot.etag,
           "Cache-Control": "private, no-cache",
         });
         return;
       }
 
-      if (requestUrl.pathname === "/api/workspace/status" && source.mode === "workspace") {
+      if ((path === "/api/workspace/status" || path === "/api/status") && source.mode === "workspace") {
         const snapshot = await source.readSnapshot();
         sendJson(response, 200, {
           currentBuildId: snapshot.workspace.catalog.currentBuildId,
@@ -953,6 +1002,7 @@ export async function startViewerServer(options: ViewerServerOptions): Promise<V
     sessionCookie,
     sessionToken,
     resolve(options.catalog ? dirname(options.catalog) : options.root, "history.json"),
+    options.atlasRoot ? await realpath(options.atlasRoot) : undefined,
     publicOrigin,
   );
   const server = createServer((request, response) => void handler(request, response));

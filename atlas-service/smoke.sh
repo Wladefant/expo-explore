@@ -13,10 +13,16 @@ echo "pid $tmp/nginx.pid; error_log stderr; events {} http { client_body_temp_pa
 nginx -e stderr -p "$tmp/" -c nginx.conf
 url=http://127.0.0.1:14312
 curl -fsS "$url/" | grep -q '<h1>Atlas'
+curl -fsS -H 'Accept-Encoding: gzip' -D "$tmp/headers" -o /dev/null "$url/map"
+grep -i 'Content-Encoding: gzip' "$tmp/headers"
+curl -fsS "$url/api/status" | grep -q '"ok":true'
+curl -fsS "$url/history.v1.json" | grep -q '"runs"'
+curl -fsSI "$url/history.json" | grep -i 'Cache-Control: no-cache'
 curl -fsS "$url/healthz" | grep -q '^ok$'
 curl -fsS "$url/history.json" | grep -q demo
 clip=$(basename "$tmp"/data/blobs/sha256/*.mp4)
 curl -fsS -D "$tmp/headers" -o "$tmp/response" -r 0-15 "$url/blobs/sha256/$clip"
+grep -i 'Accept-Ranges: bytes' "$tmp/headers"
 grep -i '206 Partial' "$tmp/headers"
 grep -i 'immutable' "$tmp/headers"
 grep -i 'Content-Range: bytes 0-15/' "$tmp/headers"
