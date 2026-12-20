@@ -6,13 +6,14 @@ trap 'if [ -f "$tmp/nginx.pid" ]; then kill "$(cat "$tmp/nginx.pid")"; sleep 1; 
 mkdir "$tmp/input" "$tmp/logs"
 ffmpeg -v error -f lavfi -i color=blue:size=64x64 -t 1 "$tmp/input/demo.mov"
 node ingest-run.mjs --root "$tmp/data" --input "$tmp/input" --id demo --commit abcdef0 --timestamp 2026-01-01T00:00:00Z
-cp atlas.html "$tmp/"
+cp atlas.html review.mjs "$tmp/"
 chmod 755 "$tmp"
 sed -e "s|/data|$tmp/data|g;s|/usr/share/nginx/html|$tmp|g;s/listen 4310/listen 127.0.0.1:14312/" nginx.conf > "$tmp/server.conf"
 echo "pid $tmp/nginx.pid; error_log stderr; events {} http { client_body_temp_path body; proxy_temp_path proxy; fastcgi_temp_path fastcgi; uwsgi_temp_path uwsgi; scgi_temp_path scgi; access_log off; include $tmp/server.conf; }" > "$tmp/nginx.conf"
 nginx -e stderr -p "$tmp/" -c nginx.conf
 url=http://127.0.0.1:14312
 curl -fsS "$url/" | grep -q '<h1>Atlas'
+curl -fsS "$url/review.mjs" | grep -q mountReview
 curl -fsS "$url/healthz" | grep -q '^ok$'
 curl -fsS "$url/history.json" | grep -q demo
 clip=$(basename "$tmp"/data/blobs/sha256/*.mp4)

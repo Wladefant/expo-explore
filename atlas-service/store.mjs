@@ -69,6 +69,19 @@ export function publish({ root, runs }, list) {
   check(list.length, "no runs");
   const current = list.at(-1).id;
   const chains = new Map();
+  // Rebuild from capture order, including late arrivals and retention changes.
+  const bases = new Map();
+  const scope = (r, branch) => JSON.stringify([
+    r.repository ?? "Wladefant/heylolo-app", r.product, r.map, !!r.native, branch,
+  ]);
+  for (const run of list) {
+    if (!run.pr && ["main", "development"].includes(run.branch)) {
+      const key = scope(run, run.branch);
+      const candidates = bases.get(key) ?? [];
+      candidates.push(run);
+      bases.set(key, candidates);
+    }
+  }
   const history = list.map(({ screens, owned: _owned, ...meta }) => {
     const changedScreens = [];
     for (const screen of screens) {
@@ -79,7 +92,32 @@ export function publish({ root, runs }, list) {
       chain.push({ run: meta.id, ...screen });
       chains.set(screen.name, chain);
     }
-    return { ...meta, changedScreens };
+    if (!meta.pr) return { ...meta, changedScreens };
+    const candidates = ["development", "main"].map(branch => bases.get(scope(meta, branch))
+      ?.findLast(run => run.timestamp <= meta.timestamp)).filter(Boolean);
+    const base = candidates.find(run => run.branch === meta.baseBranch)
+      ?? candidates.sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+    const review = {
+      ...meta, pr: Number(meta.pr), headSha: meta.commit, headBranch: meta.branch,
+      baselineRunId: base?.id ?? null,
+    };
+    if (!base) return { ...review, changedScreens };
+    const before = new Map(base.screens.map(screen => [screen.name, screen]));
+    const addedScreens = [], modifiedScreens = [], unchangedScreens = [];
+    for (const { name, poster, clip } of screens) {
+      const previous = before.get(name);
+      if (!previous) addedScreens.push(name);
+      else if (previous.poster !== poster || previous.clip !== clip) modifiedScreens.push(name);
+      else unchangedScreens.push(name);
+    }
+    const changes = [...modifiedScreens, ...addedScreens];
+    // Unsafe labels stay in the authenticated UI. Public links use an opaque ID.
+    const screenAliases = Object.fromEntries(changes.filter(name =>
+      !/^[\p{L}\p{N}_-][\p{L}\p{N}_. -]*(?:\/[\p{L}\p{N}_-][\p{L}\p{N}_. -]*)*$/u.test(name)
+      || /(?:gh[pousr]_|github_pat_|sk-|AKIA|Bearer |token|secret|password|[a-z0-9]{32,})/i.test(name)
+    ).map(name => ["~" + createHash("sha256").update(name).digest("hex"), name]));
+    return { ...review, addedScreens, modifiedScreens, unchangedScreens,
+      changedScreens: changes, screenAliases };
   });
   const link = path.join(runs, "current");
   check(
@@ -94,7 +132,7 @@ export function publish({ root, runs }, list) {
       schema: 1,
       current,
       currentBuildId: current,
-      defaultBaselineBuildId: list.slice(0, -1).reverse()
+      defaultBaselineBuildId: history.at(-1).baselineRunId ?? list.slice(0, -1).reverse()
         .find((run) => run.screens.some((screen) => screen.poster))?.id,
       runs: history,
       screens: Object.fromEntries(chains),
@@ -110,6 +148,8 @@ export function publish({ root, runs }, list) {
     }
     write(phoneIndex, {
       runs: phoneRuns.map(r => ({
+        ...(r.branch && { branch: r.branch }),
+        ...(r.pr && { prNumber: Number(r.pr) }),
         runId: r.id, commitSha: r.commit, timestamp: r.timestamp,
         catalogPath: "runs/" + r.id + "/screen-map.json",
         ...(r.product && { product: r.product }),

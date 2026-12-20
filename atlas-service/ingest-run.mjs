@@ -69,6 +69,12 @@ await run(
     commit: str,
     branch: str,
     pr: str,
+    "pull-request": str,
+    "pr-title": str,
+    "base-branch": str,
+    "head-branch": str,
+    "head-sha": str,
+    repository: str,
     media: str,
   },
   async (store, v) => {
@@ -105,13 +111,28 @@ await run(
       );
       check(!v.commit || v.commit === manifest.source_sha, "commit mismatch");
     }
-    const { id, branch = null, pr = null } = v;
+    const { id } = v;
+    const metadata = v["pull-request"] ? read(v["pull-request"]) : {};
+    const number = metadata.number ?? v.pr;
+    const pr = number ? Number(number) : null;
+    check(!number || (/^[1-9]\d*$/.test(number) && Number.isSafeInteger(pr)), "invalid PR");
+    check(!v["pull-request"] || (pr && metadata.head?.sha && metadata.base?.ref && metadata.head.ref), "incomplete PR metadata");
+    check(!v.pr || Number(v.pr) === pr, "PR mismatch");
+    const branch = metadata.head?.ref ?? v["head-branch"] ?? v.branch ?? null;
+    const headSha = metadata.head?.sha ?? v["head-sha"];
+    const repository = metadata.repository ?? metadata.base?.repo?.full_name ?? v.repository ?? "Wladefant/heylolo-app";
+    check(/^[\w.-]+\/[\w.-]+$/.test(repository), "invalid repository");
+    const prTitle = metadata.title ?? v["pr-title"] ?? "";
+    const baseBranch = metadata.base?.ref ?? v["base-branch"] ?? null;
+    for (const field of [branch, baseBranch, prTitle])
+      check(field === null || typeof field === "string", "invalid PR label");
     check(
       id && valid(id) && !stat(path.join(runs, id)),
       "invalid or duplicate id",
     );
     const timestamp = new Date(v.timestamp).toISOString();
-    const commit = manifest?.source_sha ?? v.commit;
+    const commit = manifest?.source_sha ?? v.commit ?? headSha;
+    check(!headSha || headSha === commit, "head SHA mismatch");
     check(/^[a-f0-9]{7,64}$/.test(commit ?? ""), "invalid commit");
     const stage = fs.mkdtempSync(path.join(runs, ".ingest-"));
     async function save(source, relative, ext, expected) {
@@ -225,6 +246,8 @@ await run(
         commit,
         branch,
         pr,
+        repository,
+        ...(pr && { prTitle, baseBranch, headBranch: branch, headSha: commit }),
         native,
         ...(v.phone && { map: "screen-map.json", product }),
         screens,
