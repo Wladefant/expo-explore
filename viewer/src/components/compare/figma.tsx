@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import registry from "../../../../phone-atlas/apps/heylolo-screen-registry.json";
 import {
   figmaReference,
@@ -24,6 +24,9 @@ export function useFigma(
   heylolo: boolean,
   enabled: boolean,
 ) {
+  const embedded = (
+    window as Window & { __EXPO_EXPLORE_HISTORY__?: FigmaHistory }
+  ).__EXPO_EXPLORE_HISTORY__;
   const [data, setData] = useState<[ReviewEnrichment, FigmaHistory]>();
   const [choice, setChoice] = useState<Mode>("off");
   const [opacity, setOpacity] = useState(50);
@@ -38,9 +41,6 @@ export function useFigma(
   useEffect(() => {
     if (!enabled || data) return;
     const controller = new AbortController();
-    const embedded = (
-      window as Window & { __EXPO_EXPLORE_HISTORY__?: FigmaHistory }
-    ).__EXPO_EXPLORE_HISTORY__;
     const sources = embedded
       ? Promise.resolve<[ReviewEnrichment, FigmaHistory]>([{}, embedded])
       : Promise.all([
@@ -51,11 +51,21 @@ export function useFigma(
       if (!controller.signal.aborted) setData(value);
     });
     return () => controller.abort();
-  }, [enabled, data]);
+  }, [enabled, data, embedded]);
 
+  const canonical = useMemo(
+    () =>
+      data &&
+      Object.entries(data[1].screens ?? {}).find(
+        ([, chain]) =>
+          Array.isArray(chain) && chain.some((c) => c?.sourceName === id),
+      )?.[0],
+    [data, id],
+  );
   const screen = heylolo
     ? (registry.find(
-        (s) => s.id === id || s.aliases.some((alias) => alias === id),
+        (s) =>
+          s.id === (canonical ?? id) || s.aliases.some((alias) => alias === id),
       ) ?? registry.find((s) => route && s.route === route))
     : undefined;
   const nodes = screen?.figmaNodes ?? [];
@@ -64,7 +74,9 @@ export function useFigma(
     (figmaReference(id, nodes, ...data) ??
       (screen && figmaReference(screen.id, nodes, ...data)));
   const url =
-    local?.id === id ? local.url : reference && "/api/atlas" + reference;
+    local?.id === id
+      ? local.url
+      : reference && (embedded ? "" : "/api/atlas") + reference;
   const available = enabled && (nodes.length > 0 || !!reference);
   const src = available && url !== failed ? url : undefined;
   const mode = src ? choice : "off";

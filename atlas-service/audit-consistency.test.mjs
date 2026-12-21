@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { publish, read } from "./store.mjs";
 import { audit } from "./audit-consistency.mjs";
 
-function fixture(t) {
+function fixture(t, name = "launch") {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "audit-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const runs = path.join(root, "runs");
@@ -27,14 +27,15 @@ function fixture(t) {
       id,
       timestamp: new Date(i * 1000).toISOString(),
       map: "screen-map.json",
-      screens: [{ name: "launch", poster }],
+      screens: [{ name, poster }],
     };
     fs.writeFileSync(path.join(runs, id, "run.json"), JSON.stringify(run));
     fs.writeFileSync(
       path.join(runs, id, "screen-map.json"),
       JSON.stringify({
         run: { id, createdAt: run.timestamp },
-        screens: [{ id: "launch" }],
+        screens: [{ id: name }],
+        transitions: [],
       }),
     );
     return run;
@@ -64,6 +65,21 @@ test("published store passes, missing media fails only in strict mode", async (t
   }
 });
 
+test("a mapped batch capture passes until history splits off its raw ID", async (t) => {
+  const name = "b10-01a-explorer-listening";
+  const { root } = fixture(t, name);
+  assert.deepEqual((await audit(root)).issues, []);
+  const file = path.join(root, "history.json");
+  const history = read(file);
+  history.screens[name] = history.screens.explorer.splice(0, 1);
+  fs.writeFileSync(file, JSON.stringify(history));
+  assert.ok(
+    (await audit(root)).issues.some(
+      (i) => i.code === "isolated-screen" && i.subject === name,
+    ),
+  );
+});
+
 test("reports independent identity, media, index and pointer faults together", async (t) => {
   const { root, runs, blob, list } = fixture(t);
   fs.writeFileSync(blob, "broken");
@@ -76,7 +92,7 @@ test("reports independent identity, media, index and pointer faults together", a
   const run = list[0];
   run.screens.push(run.screens[0], {
     ...run.screens[0],
-    name: "b10-01a-explorer-listening",
+    name: "b10-01a-unknown-widget",
   });
   fs.writeFileSync(path.join(runs, "a", "run.json"), JSON.stringify(run));
   const codes = (await audit(root)).issues.map((i) => i.code);

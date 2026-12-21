@@ -35,7 +35,10 @@ export async function audit(root) {
   function inspectMedia(capture, id) {
     if (!capture.poster) report("missing-poster", id);
     for (const url of [capture.poster, capture.clip].filter(Boolean)) {
-      if (!/^\/blobs\/sha256\/[a-f0-9]{64}\.(webp|mp4)$/.test(url))
+      if (
+        typeof url !== "string" ||
+        !/^\/blobs\/sha256\/[a-f0-9]{64}\.(webp|mp4)$/.test(url)
+      )
         report("invalid-blob", id);
       else media.add(path.basename(url));
     }

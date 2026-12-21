@@ -1,3 +1,4 @@
+import { publishedFigmaImage, type ReviewEnrichment } from "../contracts/figma.js";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import {
@@ -784,10 +785,10 @@ function createRequestHandler(
             return;
           }
           // Only expose published media references, never private review notes.
-          const { screens } = JSON.parse(await readFile(file, "utf8"));
+          const { screens } = JSON.parse(await readFile(file, "utf8")) as ReviewEnrichment;
           const references = Object.entries(screens ?? {}).flatMap(([id, entry]) => {
-            const image = (entry as { figmaImage?: unknown } | null)?.figmaImage;
-            return typeof image === "string" && /^\/blobs\/sha256\/[a-f0-9]{64}\.webp$/.test(image)
+            const image = publishedFigmaImage(entry?.figmaImage);
+            return image
               ? [[id, { figmaImage: image }]] : [];
           });
           sendJson(response, 200, { screens: Object.fromEntries(references) }, headOnly);

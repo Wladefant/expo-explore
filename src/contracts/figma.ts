@@ -6,17 +6,20 @@ export type FigmaHistory = {
   screens?: Record<string, { sourceName?: string; poster?: string }[]>;
 };
 
+export function publishedFigmaImage(value: unknown) {
+  return typeof value === "string" &&
+    /^\/blobs\/sha256\/[a-f0-9]{64}\.webp$/.test(value)
+    ? value
+    : undefined;
+}
+
 export function figmaReference(
   id: string,
   nodes: string[],
   enrichment: ReviewEnrichment,
   history: FigmaHistory,
 ) {
-  const valid = (value?: string) =>
-    value && /^\/blobs\/sha256\/[a-f0-9]{64}\.webp$/.test(value)
-      ? value
-      : undefined;
-  const explicit = valid(enrichment.screens?.[id]?.figmaImage);
+  const explicit = publishedFigmaImage(enrichment.screens?.[id]?.figmaImage);
   if (explicit) return explicit;
   const chain = history.screens?.[id];
   if (!Array.isArray(chain)) return;
@@ -26,7 +29,10 @@ export function figmaReference(
     );
     const match = [...chain]
       .reverse()
-      .find((c) => pattern.test(c.sourceName ?? "") && valid(c.poster));
+      .find(
+        (c) =>
+          pattern.test(c.sourceName ?? "") && publishedFigmaImage(c.poster),
+      );
     if (match) return match.poster;
   }
 }
