@@ -18,7 +18,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/schema ./schema
 # Mount the map read-only at /data, or set EXPLORE_CATALOG to the mounted catalog.
-COPY --from=build /app/atlas-service/pinthread-store.mjs ./atlas-service/
+COPY --from=build /app/atlas-service/pinthread-store.mjs /app/atlas-service/screen-resolver.mjs ./atlas-service/
+COPY phone-atlas/apps/heylolo-screen-registry.json ./phone-atlas/apps/
 RUN mkdir /pins && chown node:node /pins
 ENV EXPO_EXPLORE_PINS_ROOT=/pins
 VOLUME ["/pins"]

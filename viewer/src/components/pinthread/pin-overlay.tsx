@@ -148,8 +148,8 @@ function Threads({ target, query, side, divider, video }: Props & { target: PinT
         aria-label={side + " pin at " + pin.timeMs + " ms"}
         style={{ left: pin.timeMs / (video.duration * 10) + "%", top: before ? -6 : "70%" }}>{i + 1}</button>
     ), video.timeline)}
-    {createPortal(<dialog className="pin-dialog" ref={dialog} onClose={close}
-      onCancel={event => { if (busy) event.preventDefault(); }} onClick={event => event.stopPropagation()}>
+    {createPortal(<dialog className="pin-dialog" ref={dialog}
+      onCancel={event => { event.preventDefault(); if (!busy) close(); }} onClick={event => event.stopPropagation()}>
       {visible && <form onSubmit={event => {
         event.preventDefault();
         void save(Object.fromEntries(new FormData(event.currentTarget)));

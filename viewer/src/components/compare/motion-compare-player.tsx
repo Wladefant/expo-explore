@@ -50,6 +50,28 @@ function Transport(props: {
   const timeline = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLOutputElement>(null);
   const position = useRef(0);
+  const presented = useRef<Partial<Record<"before" | "after", number>>>({});
+  useEffect(() => {
+    const cleanups = (["before", "after"] as const).map(side => {
+      const media = (side === "before" ? before : after).current!;
+      if (!media.requestVideoFrameCallback) return;
+      let handle: number;
+      const observe = () => {
+        handle = media.requestVideoFrameCallback((_, frame) => {
+          presented.current[side] = frame.mediaTime;
+          observe();
+        });
+      };
+      const clear = () => { delete presented.current[side]; };
+      media.addEventListener("seeking", clear);
+      observe();
+      return () => {
+        media.removeEventListener("seeking", clear);
+        media.cancelVideoFrameCallback(handle);
+      };
+    });
+    return () => cleanups.forEach(cleanup => cleanup?.());
+  }, []);
   const [playing, setPlaying] = useState(props.autoplay);
   const [ready, setReady] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -185,7 +207,8 @@ function Transport(props: {
           before.current!.pause();
           after.current!.pause();
           setPlaying(false);
-          return (isBefore ? before : after).current!.currentTime;
+          const media = (isBefore ? before : after).current!;
+          return playing && !media.seeking ? presented.current[side] ?? media.currentTime : media.currentTime;
         },
       }} />;
   });

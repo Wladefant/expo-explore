@@ -34,7 +34,7 @@ test("session-only pin creation, isolation, replies, resolution and safe export"
   const send = (method, data, headers) => fetch(url, { method,
     headers: { cookie, "content-type": "application/json", ...headers }, body: JSON.stringify(data) });
   const list = async target => (await fetch(url + "?" + new URLSearchParams(target), { headers: { cookie } })).json();
-  const target = { screenId: "home", canonicalScreenId: "home", runId: "a", blobSha: "a".repeat(64) };
+  const target = { screenId: "01_home.png", canonicalScreenId: "home", runId: "a", blobSha: "a".repeat(64) };
   const draft = { ...target, xNorm: .25, yNorm: .75, category: "fix", body: "/private/secret-token", ...videoPoint(.5, 10) };
   assert.equal((await send("POST", draft, { origin: "https://example.com" })).status, 403);
   for (const change of [{ xNorm: 1.1 }, { role: "owner" }, { body: " " }, { frameIndex: -1 }])
@@ -43,6 +43,7 @@ test("session-only pin creation, isolation, replies, resolution and safe export"
   assert.equal(created.status, 201);
   const pin = pinSchema.parse(await created.json());
   assert.equal(pin.frameIndex, 5);
+  assert.equal(pin.canonicalScreenId, "child-home");
   assert.deepEqual(await list({ ...target, runId: "b" }), []);
   const id = pin.id;
   await Promise.all(["one", "two"].map(body => send("PATCH", { id, body })));

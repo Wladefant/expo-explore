@@ -569,10 +569,15 @@ async function handlePins(request: IncomingMessage, response: ServerResponse, ur
   const invalid = () => sendJson(response, 400, { error: "Invalid pin request" });
   try {
     const { withPins } = await import("../../atlas-service/pinthread-store.mjs");
+    const resolver = await loadScreenResolver();
+    function canonicalize<T extends Pick<Pin, "screenId" | "canonicalScreenId">>(target: T): T {
+      const match = resolver?.resolveScreen(target.screenId) ?? resolver?.resolveScreen(target.canonicalScreenId);
+      return match ? { ...target, canonicalScreenId: match.id } : target;
+    }
     if (request.method === "GET") {
       const target = targetSchema.safeParse(Object.fromEntries(url.searchParams));
       if (!target.success) return invalid();
-      return sendJson(response, 200, withPins(directory, store => store.list(target.data)));
+      return sendJson(response, 200, withPins(directory, store => store.list(canonicalize(target.data))));
     }
     if (request.method !== "POST" && request.method !== "PATCH") {
       return sendJson(response, 405, { error: "Method not allowed" });
@@ -598,7 +603,7 @@ async function handlePins(request: IncomingMessage, response: ServerResponse, ur
       if (!parsed.success) return invalid();
       const { body, ...location } = parsed.data;
       const id = randomUUID();
-      const pin: Pin = { ...location, id, author, role, status: "open", messages: [message(body)] };
+      const pin: Pin = { ...canonicalize(location), id, author, role, status: "open", messages: [message(body)] };
       return sendJson(response, 201, withPins(directory, store => store.save(id, () => pin)));
     }
     const parsed = patchPin.safeParse(input);

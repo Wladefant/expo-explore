@@ -24,6 +24,8 @@ async function exercisePlayer(t, fallback) {
   const vite = await createBrowserVite(t, {
     configFile: false, root: fileURLToPath(new URL("../../viewer", import.meta.url)),
     logLevel: "error", esbuild: { jsx: "automatic" }, server: { host: "127.0.0.1", port: 0 },
+    // This virtual entry does not use index.html. Avoid scanning the entire viewer.
+    optimizeDeps: { entries: [], include: ["react", "react-dom", "react-dom/client"] },
     plugins: [{
       name: "motion-fixture",
       resolveId: id => id === "/motion.tsx" ? id : undefined,
@@ -81,6 +83,7 @@ async function exercisePlayer(t, fallback) {
   assert.deepEqual(await times(), [.5, .5]);
   await page.getByLabel("Comment").fill("Agreed");
   await page.getByText("Reply", { exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await marker.click();
   await expect(page.getByText("Agreed", { exact: false })).toBeVisible();
   await page.getByText("Resolve", { exact: true }).click();
@@ -102,6 +105,10 @@ async function exercisePlayer(t, fallback) {
   await page.getByLabel("Speed").selectOption("0.5");
   await page.getByText("Play", { exact: true }).click();
   await expect.poll(async () => Math.min(...await times())).toBeGreaterThan(0.6);
+  await layer.click({ position: { x: box.width * .75, y: box.height * .6 } });
+  await expect.poll(() => videos.evaluateAll(nodes => nodes.every(v => v.paused))).toBe(true);
+  await page.getByText("Close", { exact: true }).click();
+  await page.getByText("Play", { exact: true }).click();
   assert.deepEqual(await videos.evaluateAll(nodes => nodes.map(v => v.playbackRate)), [0.5, 0.5]);
   await videos.last().evaluate(v => { v.currentTime = 0.1; });
   await expect.poll(async () => {
