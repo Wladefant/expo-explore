@@ -8,9 +8,9 @@ await run({ unresolved: { type: "boolean" } }, (store, options) => {
   const result = publish(store, list);
   if (!options.unresolved) return result;
   const unresolved = [];
-  for (const { id, product, screens } of list) {
+  for (const { id, product, repository, screens } of list) {
     for (const capture of screens) {
-      if (!canonicalCapture(capture, product).sourceName)
+      if (!canonicalCapture(capture, product, repository).sourceName)
         unresolved.push({ run: id, name: capture.name });
     }
   }

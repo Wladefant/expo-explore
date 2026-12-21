@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -45,10 +45,27 @@ test("video ranges, validators and history use the viewer session and verified a
     map.artifacts.push({ id, path, mimeType, kind: "video", sha256, bytes: 6, createdAt });
   }
   await store.write(map);
+  const atlas = join(root, "atlas");
+  const previous = process.env.EXPO_EXPLORE_ATLAS_ROOT;
+  process.env.EXPO_EXPLORE_ATLAS_ROOT = atlas;
+  t.after(() => {
+    if (previous === undefined) delete process.env.EXPO_EXPLORE_ATLAS_ROOT;
+    else process.env.EXPO_EXPLORE_ATLAS_ROOT = previous;
+  });
+  await mkdir(join(atlas, "blobs", "sha256"), { recursive: true });
+  await writeFile(join(atlas, "history.json"), '{"runs":[]}');
+  const media = "blobs/sha256/" + sha256 + ".mp4";
+  await writeFile(join(atlas, media), "abcdef");
   const viewer = await startViewerServer({ root, port: 0 });
   t.after(() => viewer.close());
   const cookie = (await fetch(viewer.url)).headers.get("set-cookie").split(";")[0];
   const get = (path, headers = {}) => fetch(viewer.url + "api/" + path, { headers: { cookie, ...headers } });
+  assert.equal((await fetch(viewer.url + "api/atlas/history.json")).status, 401);
+  assert.deepEqual(await (await get("atlas/history.json")).json(), { runs: [] });
+  assert.equal((await get("atlas/runs/current/run.json")).status, 404);
+  const range = await get("atlas/" + media, { range: "bytes=1-3" });
+  assert.equal(range.status, 206);
+  assert.equal(await range.text(), "bcd");
   for (const { path, mimeType } of map.artifacts) {
     const url = "artifacts/" + path + "?sha256=" + sha256;
     const partial = await get(url, { range: "bytes=1-3" });

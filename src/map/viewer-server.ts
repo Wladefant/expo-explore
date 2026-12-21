@@ -676,6 +676,32 @@ function createRequestHandler(
         return;
       }
 
+      const atlas = atlasRoot ?? process.env.EXPO_EXPLORE_ATLAS_ROOT;
+      if (atlas && path.startsWith("/api/atlas/")) {
+        const root = await realpath(atlas);
+        const relativePath = path.slice("/api/atlas/".length);
+        const blob = /^blobs\/sha256\/([a-f0-9]{64})\.(webp|mp4)$/.exec(relativePath);
+        if (!blob && relativePath !== "history.json") {
+          sendJson(response, 404, { error: "Unknown Atlas resource" }, headOnly);
+          return;
+        }
+        const file = resolve(root, relativePath);
+        if (await realpath(file) !== file || !(await lstat(file)).isFile()) {
+          sendJson(response, 403, { error: "Invalid Atlas resource" }, headOnly);
+          return;
+        }
+        if (!blob) {
+          sendJson(response, 200, JSON.parse(await readFile(file, "utf8")), headOnly);
+          return;
+        }
+        const identity = fileIdentity(await stat(file, { bigint: true }));
+        const bytes = Number(identity.bytes), sha256 = blob[1]!;
+        await sendVerifiedArtifact(request, response,
+          { path: relativePath, bytes, sha256, mimeType: blob[2] === "mp4" ? "video/mp4" : "image/webp" },
+          { resolvedPath: file, identity, bytes, sha256 }, headOnly, "private, no-cache");
+        return;
+      }
+
       if (path === "/api/history" || path === "/history.v1.json" || (!atlasRoot && path === "/history.json")) {
         const history = await readHistory(atlasRoot ? resolve(atlasRoot, "history.v1.json") : historyPath);
         if (!history) sendJson(response, 404, { ok: false, error: "History not found" }, headOnly);

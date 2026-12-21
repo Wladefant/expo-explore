@@ -75,14 +75,15 @@ export function resolveScreen(source) {
   }
 }
 
-export function canonicalCapture(capture, product) {
+export function canonicalCapture(capture, product, repository) {
   if (
-    product &&
-    ![
-      "com.wladefant.heylolo.dev",
-      "com.wladefant.heylolo",
-      "ai.heylolo.app",
-    ].includes(product)
+    (repository && repository !== "Wladefant/heylolo-app") ||
+    (product &&
+      ![
+        "com.wladefant.heylolo.dev",
+        "com.wladefant.heylolo",
+        "ai.heylolo.app",
+      ].includes(product))
   )
     return capture;
   const sourceName = capture.sourceName ?? capture.name;

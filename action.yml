@@ -37,6 +37,9 @@ inputs:
     description: Confirm the exact application commits are trusted to receive build credentials.
     required: true
 outputs:
+  atlas_metadata:
+    description: Trusted PR JSON path for atlas-service/ingest-run.mjs --pull-request on the same runner.
+    value: ${{ inputs.pull_request }}
   report_input:
     description: Input to ci:report for packaging the captured review.
     value: ${{ steps.capture.outputs.report_input }}

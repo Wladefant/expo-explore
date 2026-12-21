@@ -70,21 +70,37 @@ export function publish({ root, runs }, list) {
   check(list.length, "no runs");
   const current = list.at(-1).id;
   const chains = new Map();
+  // Rebuild from capture order, including late arrivals and retention changes.
+  const bases = new Map();
+  const scope = (r, branch) => JSON.stringify([
+    r.repository ?? "Wladefant/heylolo-app", r.product, r.map, !!r.native, branch,
+  ]);
+  const runGroups = new Map();
+  for (const run of list) {
+    const groups = new Map();
+    for (const capture of run.screens) {
+      const screen = canonicalCapture(capture, run.product, run.repository);
+      if (!groups.has(screen.name)) groups.set(screen.name, []);
+      groups.get(screen.name).push({ run: run.id, ...screen });
+    }
+    runGroups.set(run.id, groups);
+    if (!run.pr && ["main", "development"].includes(run.branch)) {
+      const key = scope(run, run.branch);
+      const candidates = bases.get(key) ?? [];
+      candidates.push(run);
+      bases.set(key, candidates);
+    }
+  }
+  const sameCaptures = (a, b) =>
+    a?.length === b.length &&
+    b.every((screen, i) => a[i].poster === screen.poster && a[i].clip === screen.clip);
   const previous = new Map();
   const revisions = new Map();
-  const history = list.map(({ screens, owned: _owned, ...meta }) => {
-    const groups = new Map();
-    for (const capture of screens) {
-      const screen = canonicalCapture(capture, meta.product);
-      if (!groups.has(screen.name)) groups.set(screen.name, []);
-      groups.get(screen.name).push({ run: meta.id, ...screen });
-    }
+  const history = list.map(({ screens: _screens, owned: _owned, ...meta }) => {
+    const groups = runGroups.get(meta.id);
     const changedScreens = [];
     for (const [name, captures] of groups) {
-      const last = previous.get(name);
-      if (last?.length !== captures.length || captures.some((screen, i) =>
-        last[i].poster !== screen.poster || last[i].clip !== screen.clip))
-        changedScreens.push(name);
+      if (!sameCaptures(previous.get(name), captures)) changedScreens.push(name);
       previous.set(name, captures);
       if (!chains.has(name)) chains.set(name, []);
       for (const capture of captures) chains.get(name).push(capture);
@@ -93,7 +109,32 @@ export function publish({ root, runs }, list) {
         revisions.get(name).push(meta.id);
       }
     }
-    return { ...meta, changedScreens };
+    if (!meta.pr) return { ...meta, changedScreens };
+    const candidates = ["development", "main"].map(branch => bases.get(scope(meta, branch))
+      ?.findLast(run => run.timestamp <= meta.timestamp)).filter(Boolean);
+    const base = candidates.find(run => run.branch === meta.baseBranch)
+      ?? candidates.sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+    const review = {
+      ...meta, pr: Number(meta.pr), headSha: meta.commit, headBranch: meta.branch,
+      baselineRunId: base?.id ?? null,
+    };
+    if (!base) return { ...review, changedScreens };
+    const before = runGroups.get(base.id);
+    const addedScreens = [], modifiedScreens = [], unchangedScreens = [];
+    for (const [name, captures] of groups) {
+      const baseCaptures = before.get(name);
+      if (!baseCaptures) addedScreens.push(name);
+      else if (!sameCaptures(baseCaptures, captures)) modifiedScreens.push(name);
+      else unchangedScreens.push(name);
+    }
+    const changes = [...modifiedScreens, ...addedScreens];
+    // Unsafe labels stay in the authenticated UI. Public links use an opaque ID.
+    const screenAliases = Object.fromEntries(changes.filter(name =>
+      !/^[\p{L}\p{N}_-][\p{L}\p{N}_. -]*(?:\/[\p{L}\p{N}_-][\p{L}\p{N}_. -]*)*$/u.test(name)
+      || /(?:gh[pousr]_|github_pat_|sk-|AKIA|Bearer |token|secret|password|[a-z0-9]{32,})/i.test(name)
+    ).map(name => ["~" + createHash("sha256").update(name).digest("hex"), name]));
+    return { ...review, addedScreens, modifiedScreens, unchangedScreens,
+      changedScreens: changes, screenAliases };
   });
   const ordered = [...chains].sort(([, a], [, b]) =>
     (a[0].order ?? Number.MAX_SAFE_INTEGER) - (b[0].order ?? Number.MAX_SAFE_INTEGER));
@@ -110,7 +151,7 @@ export function publish({ root, runs }, list) {
       schema: 1,
       current,
       currentBuildId: current,
-      defaultBaselineBuildId: list.slice(0, -1).reverse()
+      defaultBaselineBuildId: history.at(-1).baselineRunId ?? list.slice(0, -1).reverse()
         .find((run) => run.screens.some((screen) => screen.poster))?.id,
       runs: history,
       screenMap,
@@ -119,6 +160,8 @@ export function publish({ root, runs }, list) {
     const phoneRuns = list.filter(r => r.map === "screen-map.json");
     write(phoneIndex, {
       runs: phoneRuns.map(r => ({
+        ...(r.branch && { branch: r.branch }),
+        ...(r.pr && { prNumber: Number(r.pr) }),
         runId: r.id, commitSha: r.commit, timestamp: r.timestamp,
         catalogPath: "runs/" + r.id + "/screen-map.json",
         ...(r.product && { product: r.product }),
