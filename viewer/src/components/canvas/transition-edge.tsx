@@ -14,6 +14,7 @@ export type TransitionEdgeData = {
   primary: boolean;
   /** Another screen is selected: the edge steps back to a hairline, so the selection's own stand out. */
   quiet: boolean;
+  inferred?: boolean;
   sourceOnly?: boolean;
   previousSource?: boolean;
   tooltip?: string;
@@ -55,7 +56,7 @@ export function TransitionEdge(props: EdgeProps<TransitionGraphEdge>) {
         stroke="transparent"
         strokeWidth={22}
         className="transition-edge-hitarea"
-        data-navigation-provenance={props.data?.sourceOnly ? "source" : "observed"}
+        data-navigation-provenance={props.data?.inferred ? "inferred" : props.data?.sourceOnly ? "source" : "observed"}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}>
         {(props.data?.tooltip || props.data?.label) && <title>{props.data.tooltip || props.data.label}</title>}
@@ -69,7 +70,7 @@ export function TransitionEdge(props: EdgeProps<TransitionGraphEdge>) {
           ...props.style,
           stroke,
           strokeWidth: emphasized ? 2.5 : quiet ? 1 : props.data?.primary ? 1.15 : 0.9,
-          strokeDasharray: props.data?.sourceOnly ? "6 5" : emphasized || props.data?.primary ? undefined : "4 7",
+          strokeDasharray: props.data?.inferred || props.data?.sourceOnly ? "6 5" : emphasized || props.data?.primary ? undefined : "4 7",
         }}
       />
     </>

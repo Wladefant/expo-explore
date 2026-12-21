@@ -1,3 +1,4 @@
+import { isHeyLoLo, topology } from "../../../../atlas-service/topology.mjs";
 import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Handle, MarkerType, Position, type Node, type NodeProps } from "@xyflow/react";
 import {
@@ -49,6 +50,7 @@ type Point = { x: number; y: number };
 /** A screen's representative screenshot and, when recorded, its pixel size. */
 type MapScreenshot = { url: string; size?: ScreenshotSize };
 type ScreenNodeData = {
+  lane?: string;
   screen: Screen;
   /** A black-box screen: title is the heading, no route to copy. */
   plainTitle?: boolean;
@@ -73,7 +75,7 @@ type CanvasGraphNode = ScreenGraphNode;
 type ProjectedStructure = {
   projectionNodes: ProjectionNode[];
   groups: ConnectionGroup[];
-  positions: Map<string, Point>;
+  positions: Map<string, Point & {first?:boolean; label?:string}>;
   screenshots: Map<string, MapScreenshot | undefined>;
   /** Every card's size, from the shape of the run's screenshots. */
   frame: MapFrame;
@@ -89,6 +91,8 @@ function ScreenNodeCard({ data, selected }: NodeProps<ScreenGraphNode>) {
   const horizontal = data.direction === "LR";
   const path = displayPathForScreen(data.screen);
   return (
+    <>
+    {data.lane && <strong style={{position:"absolute", top:-48, left:0, fontSize:18, whiteSpace:"nowrap"}}>{data.lane}</strong>}
     <ScreenScreenshotCard
       className="screen-node"
       title={data.screen.title}
@@ -126,6 +130,7 @@ function ScreenNodeCard({ data, selected }: NodeProps<ScreenGraphNode>) {
       onMouseLeave={() => data.onHover(undefined)}
       onClick={() => data.onSelect(data.screen.id)}
     />
+    </>
   );
 }
 
@@ -264,7 +269,7 @@ function flatPositions(projection: GraphProjection, frame: MapFrame): { position
   return { positions, horizontal };
 }
 
-function projectedStructure(projection: GraphProjection, index: MapIndex, plainTitles: boolean): ProjectedStructure {
+function projectedStructure(projection: GraphProjection, index: MapIndex, plainTitles: boolean, useLanes: boolean): ProjectedStructure {
   const screenshots = new Map(projection.nodes.map((node) => {
     const artifact = primaryScreenshotForScreen(node.screen, index);
     const url = artifactUrl(artifact);
@@ -272,16 +277,21 @@ function projectedStructure(projection: GraphProjection, index: MapIndex, plainT
     return [node.id, url ? { url, ...(size ? { size } : {}) } : undefined] as const;
   }));
   const frame = mapFrame(typicalScreenshotSize([...screenshots.values()].map((screenshot) => screenshot?.size)));
-  const { positions, horizontal } = flatPositions(projection, frame);
+  const layout = useLanes ? topology(projection.nodes.map(node => node.screen), projection.groups, frame.width, frame.height) : undefined;
+  const { positions, horizontal } = layout ? {positions:layout.positions, horizontal:true} : flatPositions(projection, frame);
+  const groups = [...projection.groups];
+  for (const {from,to,inferred} of layout?.edges ?? []) {
+    if (inferred) groups.push({from,to,key:JSON.stringify(["route",from,to]),synthetic:true,labels:["Inferred route"],transitionIds:[]});
+  }
   return {
     screenNotes: index.screenNotes,
     projectionNodes: projection.nodes,
-    groups: projection.groups,
+    groups,
     positions,
     frame,
     screenshots,
-    hoverPaths: hoverNeighborhood(projection.nodes, projection.groups),
-    primaryEdgeKeys: spanningEdges(projection.nodes, projection.groups),
+    hoverPaths: hoverNeighborhood(projection.nodes, groups),
+    primaryEdgeKeys: spanningEdges(projection.nodes, groups),
     horizontal,
     plainTitles,
   };
@@ -330,6 +340,7 @@ function projectionElements(
       type: "screen",
       data: {
         screen,
+        ...(point.first && point.label ? {lane:point.label} : {}),
         ...(structure.plainTitles ? { plainTitle: true } : {}),
         ...(screenshot ? { screenshot: screenshot.url, ...(screenshot.size ? { screenshotSize: screenshot.size } : {}) } : {}),
         ...(!screenshot && structure.screenNotes.get(screen.id) ? { missingReason: structure.screenNotes.get(screen.id)! } : {}),
@@ -358,7 +369,8 @@ function projectionElements(
       group.labels.map(conciseActionLabel).filter((label): label is string => Boolean(label)),
     )];
     const label = labels.length > 1 ? `${labels[0]} +${labels.length - 1}` : labels[0] ?? "";
-    const tooltip = group.sourceEdges?.length ? `${previousSource ? "Previous source navigation" : sourceOnly ? "Source navigation" : "Observed transition with source navigation"}\n${
+    const inferred = Boolean(group.synthetic && label === "Inferred route");
+    const tooltip = inferred ? label : group.sourceEdges?.length ? `${previousSource ? "Previous source navigation" : sourceOnly ? "Source navigation" : "Observed transition with source navigation"}\n${
       group.sourceEdges.slice(0, 5).map(edge => `${edge.kind} · ${edge.sourceFile}`).join("\n")}${group.sourceEdges.length > 5 ? `\n+${group.sourceEdges.length - 5} source links` : ""}` : undefined;
     const primary = hierarchyEdge;
     const stroke = active
@@ -380,9 +392,9 @@ function projectionElements(
       style: {
         stroke,
         strokeWidth: active ? 2.5 : quiet ? 1 : hierarchyEdge ? 1.15 : 0.9,
-        strokeDasharray: !hierarchyEdge && !active && !removed ? "4 7" : undefined,
+        strokeDasharray: inferred ? "6 6" : !hierarchyEdge && !active && !removed ? "4 7" : undefined,
       },
-      data: { label, transitionCount: group.transitionIds.length, active, primary, quiet, sourceOnly, previousSource, ...(tooltip ? { tooltip } : {}) },
+      data: { label, inferred, transitionCount: group.transitionIds.length, active, primary, quiet, sourceOnly, previousSource, ...(tooltip ? { tooltip } : {}) },
       // React Flow renders a positive edge z-index above root nodes. Keep every connection in
       // the base edge layer so selected/highlighted paths still pass behind screen imagery.
       zIndex: 0,
@@ -401,6 +413,7 @@ function sameCanvasNode(a: CanvasGraphNode, b: CanvasGraphNode) {
   if (a.position.x !== b.position.x || a.position.y !== b.position.y) return false;
   if (a.type !== "screen" || b.type !== "screen") return false;
   return a.data.screen === b.data.screen
+    && a.data.lane === b.data.lane
     && a.data.screenshot === b.data.screenshot
     && a.data.highlighted === b.data.highlighted
     && a.data.direction === b.data.direction
@@ -436,6 +449,7 @@ function sameTransitionEdge(a: TransitionGraphEdge, b: TransitionGraphEdge) {
     && a.style?.strokeDasharray === b.style?.strokeDasharray
     && a.data?.label === b.data?.label
     && a.data?.tooltip === b.data?.tooltip
+    && a.data?.inferred === b.data?.inferred
     && a.data?.sourceOnly === b.data?.sourceOnly
     && a.data?.previousSource === b.data?.previousSource
     && a.data?.transitionCount === b.data?.transitionCount
@@ -508,7 +522,7 @@ function ConnectionCanvas(props: MapViewProps) {
   );
   const projection = useMemo(() => projectFullGraph(observedGraph), [observedGraph]);
   const structure = useMemo(
-    () => projectedStructure(projection, props.index, isBlackBoxMap(props.map)),
+    () => projectedStructure(projection, props.index, isBlackBoxMap(props.map), isHeyLoLo(props.map)),
     [projection, props.index, props.map],
   );
   structureRef.current = structure;

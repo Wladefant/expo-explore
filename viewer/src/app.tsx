@@ -1,3 +1,4 @@
+import { isHeyLoLo } from "../../atlas-service/topology.mjs";
 import { HistoryTimeline } from "./components/views/history-timeline";
 import { clearedScreen, useHistoryQuery } from "./hooks/history";
 import { appearanceLabel, appearanceOptions, appearanceScope, filterComparisonAppearance, filterMapAppearance, filterReviewAppearance, rememberAppearance, rememberedAppearance, type Appearance } from "./utils/appearance";
@@ -33,6 +34,7 @@ import {
   type ViewerBuild,
   type ViewerWorkspace,
 } from "./utils/build-diff";
+import { withScreenshotScreens } from "./utils/screenshot-screens";
 import { type ViewerPayload, artifactUrl } from "./utils/model";
 import {
   canonicalRoute,
@@ -1204,7 +1206,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   const appearances = useMemo(() => appearanceOptions(payload?.map), [payload]);
   const appearance = appearanceChoice && appearances.includes(appearanceChoice) ? appearanceChoice : appearances[0];
   appearanceRef.current = { options: appearances, current: appearance };
-  const appearanceMap = useMemo(() => payload ? filterMapAppearance(payload.map, appearance) : undefined, [appearance, payload]);
+  const appearanceMap = useMemo(() => payload ? filterMapAppearance(withScreenshotScreens(payload.map), appearance) : undefined, [appearance, payload]);
   const currentMap = useMemo(() => (
     appearanceMap && workspace && currentBuild
       ? scopeMapArtifacts(appearanceMap, currentBuild.id)
@@ -1758,7 +1760,12 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
               {...(diff ? { diff } : {})}
               {...(selectedScreenId ? { selectedScreenId } : {})}
               {...(focusRequest ? { focusRequest } : {})}
-              onSelectScreen={selectScreenOnMap}
+              onSelectScreen={(id, options) => {
+                selectScreenOnMap(id, options);
+                if (!options?.replace && isHeyLoLo(map)) {
+                  historyView.update({...clearedScreen, view:"history", screen:id});
+                }
+              }}
               onClearSelection={clearSelectedScreen}
             />
           )}

@@ -109,6 +109,19 @@ export function publish({ root, runs }, list) {
         revisions.get(name).push(meta.id);
       }
     }
+    // Keep the all-runs overview independent of the number of capture files.
+    // Rebuilding history backfills directed links for existing phone runs.
+    if (meta.map === "screen-map.json") {
+      const mapFile = path.join(runs, meta.id, meta.map);
+      if (stat(mapFile)?.isFile()) {
+        const map = read(mapFile);
+        check(map.run.id === meta.id, "mismatched screen map");
+        meta.transitions = map.transitions.map(({ fromScreenId, toScreenId }) => ({
+          from: fromScreenId,
+          to: toScreenId,
+        }));
+      }
+    }
     if (!meta.pr) return { ...meta, changedScreens };
     const candidates = ["development", "main"].map(branch => bases.get(scope(meta, branch))
       ?.findLast(run => run.timestamp <= meta.timestamp)).filter(Boolean);

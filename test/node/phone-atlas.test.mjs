@@ -209,6 +209,10 @@ test("preset to validated map, FFmpeg video, Atlas ingest and history", media, a
     }).compile(await json("schema/" + schema + ".v1.schema.json"));
     assert.ok(validate(await json(join(stored, file + ".json"))), JSON.stringify(validate.errors));
   }
+  const overview = await json(join(root, "history.json"));
+  assert.deepEqual(overview.runs[0].transitions, map.transitions.map(t => ({
+    from: t.fromScreenId, to: t.toScreenId,
+  })));
   const history = await json(join(root, "history.v1.json"));
   assert.deepEqual(history.screenRevisions[map.screens[0].id], ["phone-test"]);
   assert.ok(new Ajv2020().compile(await json("schema/history.v1.schema.json"))(history));

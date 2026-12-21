@@ -703,7 +703,9 @@ function createRequestHandler(
       }
 
       if (path === "/api/history" || path === "/history.v1.json" || (!atlasRoot && path === "/history.json")) {
-        const history = await readHistory(atlasRoot ? resolve(atlasRoot, "history.v1.json") : historyPath);
+        const history = atlasRoot
+          ? await readHistory(resolve(atlasRoot, "history.v1.json"))
+          : (await readHistory(historyPath) ?? await readHistory(resolve(dirname(historyPath), "history.v1.json")));
         if (!history) sendJson(response, 404, { ok: false, error: "History not found" }, headOnly);
         else sendJson(response, 200, await encode(response, Buffer.from(JSON.stringify(history))), headOnly,
           { "Cache-Control": "no-cache" });

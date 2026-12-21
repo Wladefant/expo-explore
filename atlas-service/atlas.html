@@ -2,24 +2,235 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Atlas · Evidence history</title>
+  <title>Atlas · Screen Map</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
-      font: 16px system-ui;
+      margin: 0;
       background: #101620;
       color: #f5f7fb;
-      margin: 3vw;
+      font: 14px system-ui;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      color-scheme: dark;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    header,
+    footer,
+    form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 12px 16px;
+    }
+    h1,
+    h2 {
+      font-size: 18px;
+      margin: 0 auto 0 0;
+    }
+    a {
+      color: #83ebdc;
+      text-underline-offset: 4px;
+    }
+    input,
+    button,
+    select {
+      background: #202d40;
+      border: 1px solid #40516b;
+      border-radius: 9px;
+      color: inherit;
+      padding: 9px;
+      font: inherit;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    button[aria-pressed="true"],
+    :focus-visible {
+      outline: 2px solid #65dfcb;
+    }
+    main {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+      background: radial-gradient(#253245 1px, transparent 1px) 0 0/19px 19px;
+      user-select: none;
+    }
+    main:active {
+      cursor: grabbing;
+    }
+    #world {
+      position: absolute;
+      transform-origin: 0 0;
+    }
+    .node,
+    strong,
+    svg {
+      position: absolute;
+    }
+    .node {
+      width: 160px;
+      height: 316px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px #0004;
+    }
+    .node img {
+      display: block;
+      width: 100%;
+      height: 265px;
+      object-fit: contain;
+      margin-bottom: 8px;
+      pointer-events: none;
+    }
+    strong {
+      white-space: nowrap;
+      font-size: 19px;
+      color: #83ebdc;
+    }
+    svg {
+      overflow: visible;
+      pointer-events: none;
+    }
+    canvas {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: #0d1523ec;
+      border: 1px solid #526079;
+      border-radius: 8px;
+      cursor: crosshair;
+      width: min(180px, 30vw);
+    }
+    footer {
+      color: #abbbcf;
+      font-size: 13px;
+    }
+    #review {
+      flex: 1;
+      overflow: auto;
+      padding: 0 16px 24px;
+    }
+    dialog {
+      background: #101620;
+      color: inherit;
+      width: min(1000px, 96vw);
+      border: 1px solid #40516b;
+      border-radius: 16px;
+    }
+    dialog::backdrop {
+      background: #050910cf;
+    }
+    #strip,
+    #compare {
+      display: flex;
+      gap: 12px;
+      overflow: auto;
+      padding: 6px;
+    }
+    #strip button {
+      flex: none;
+    }
+    #strip img {
+      display: block;
+      width: 100%;
+      height: 80px;
+      object-fit: contain;
+      margin-bottom: 6px;
+    }
+    figure {
+      margin: 0;
+      flex: 1;
+      min-width: 0;
+    }
+    figure :is(img, video) {
+      width: 100%;
+      height: 50dvh;
+      object-fit: contain;
+    }
+    figcaption {
+      padding: 8px;
+      overflow-wrap: anywhere;
     }
   </style>
-  <h1>Atlas</h1>
-  <main>Loading history…</main>
+  <header id="map-bar">
+    <h1>Atlas · Screen Map</h1>
+    <select aria-label="Evidence run">
+      <option value="">All runs · Latest per screen</option>
+    </select>
+    <form>
+      <input
+        type="search"
+        placeholder="Find a screen"
+        aria-label="Find a screen"
+        list="names"
+        required
+      /><datalist id="names"></datalist><button>Jump</button>
+    </form>
+    <a href="?view=pr">PR review</a>
+    <button aria-label="Zoom out" id="out">−</button
+    ><button aria-label="Zoom in" id="in">+</button
+    ><button id="fit">Fit</button>
+  </header>
+  <main aria-label="Screen map">
+    <div id="world"></div>
+    <canvas width="360" height="210" aria-label="Minimap"></canvas>
+  </main>
+  <footer>
+    <span role="status">Loading history…</span> · Solid arrows show recorded
+    transitions · Dashed arrows show inferred routes
+  </footer>
+  <section id="review" hidden>
+    <header>
+      <h1>Atlas · PR Review</h1>
+      <a href="/">Screen Map</a>
+    </header>
+    <div id="review-host">Loading history…</div>
+  </section>
+  <dialog aria-label="Screen inspector">
+    <header>
+      <h2></h2>
+      <button id="close">Close</button>
+    </header>
+    <div id="strip" aria-label="Chronological history"></div>
+    <div id="compare"></div>
+  </dialog>
   <script type="module">
-    import { mountReview } from "/review.mjs";
-    const host = document.querySelector("main");
-    try {
-      mountReview(host, await (await fetch("/history.json")).json());
-    } catch {
-      host.textContent = "History unavailable. Reload to try again.";
+    const query = new URLSearchParams(location.search);
+    if (query.has("pr") || query.get("view") === "pr") {
+      for (const node of document.querySelectorAll("#map-bar, main, footer")) {
+        node.hidden = true;
+      }
+      const section = document.querySelector("#review");
+      const host = document.querySelector("#review-host");
+      section.hidden = false;
+      try {
+        const [{ mountReview }, response] = await Promise.all([
+          import("/review.mjs"),
+          fetch("/history.json"),
+        ]);
+        if (!response.ok) throw new Error();
+        mountReview(host, await response.json());
+      } catch {
+        host.textContent = "History unavailable. Reload to try again.";
+      }
+    } else {
+      await import("/atlas.mjs");
     }
   </script>
 </html>
