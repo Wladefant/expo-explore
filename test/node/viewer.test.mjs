@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
   cp,
+  mkdir,
   mkdtemp,
   readFile,
   rename,
@@ -423,6 +424,7 @@ test("serves a two-build workspace with scoped evidence and a composite revision
 
     const statusResponse = await fetch(new URL("api/workspace/status", viewer.url), { headers });
     assert.equal(statusResponse.status, 200);
+    assert.equal((await fetch(new URL("api/status", viewer.url), { headers })).status, 200);
     assert.equal(statusResponse.headers.get("etag"), initialEtag);
     const status = await statusResponse.json();
     assert.equal(status.currentBuildId, "build-2.0.0");
@@ -741,3 +743,52 @@ test("rejects a stale content-addressed artifact URL after same-path evidence ch
   }
 });
 
+
+test("serves published Atlas indexes and range media only within a viewer session", async t => {
+  const cwd = await mkdtemp(join(tmpdir(), "expo-atlas-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await createMap(cwd);
+  const atlasRoot = join(cwd, "atlas");
+  for (const dir of ["runs/current/agent", "runs/current/explore", "blobs/sha256"]) {
+    await mkdir(join(atlasRoot, dir), { recursive: true });
+  }
+  const bytes = Buffer.from("0123456789abcdef");
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  const blob = "blobs/sha256/" + hash;
+  for (const ext of ["mp4", "webp", "bin"]) await writeFile(join(atlasRoot, blob + "." + ext), bytes);
+  await writeFile(join(atlasRoot, "history.json"), JSON.stringify({ current: "demo", screens: {}, runs: [] }));
+  await writeFile(join(atlasRoot, "history.v1.json"), '{"runs":[]}');
+  for (const path of ["agent/latest.json", "explore/catalog.json"]) {
+    await writeFile(join(atlasRoot, "runs/current", path), '{"demo":true}');
+  }
+  const viewer = await startViewerServer({ root: join(cwd, ".explore"), atlasRoot, viewerRoot, port: 0 });
+  t.after(() => viewer.close());
+  const page = await fetch(viewer.url + "map");
+  assert.equal(page.headers.get("content-encoding"), "gzip");
+  assert.match(await page.text(), /Expo Explore/);
+  const Cookie = page.headers.get("set-cookie").split(";")[0];
+  const get = (path, extra) => fetch(viewer.url + path, { headers: { Cookie, ...extra } });
+  assert.equal((await fetch(viewer.url + "healthz")).status, 200);
+  assert.equal((await get("api/workspace")).status, 204);
+  for (const path of ["history.json", "history.v1.json", "agent/latest.json", "explore/catalog.json", blob + ".mp4"]) {
+    assert.equal((await fetch(viewer.url + path)).status, 401);
+  }
+  for (const path of ["agent/latest.json", "explore/catalog.json"]) {
+    assert.deepEqual(await (await get(path)).json(), { demo: true });
+  }
+  const history = await get("history.json");
+  assert.equal(history.headers.get("cache-control"), "no-cache");
+  assert.equal((await history.json()).current, "demo");
+  for (const path of ["api/history", "history.v1.json"]) {
+    assert.deepEqual(await (await get(path)).json(), { runs: [] });
+  }
+  for (const ext of ["mp4", "webp"]) {
+    const response = await get(blob + "." + ext, { Range: "bytes=1-3" });
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get("accept-ranges"), "bytes");
+    assert.equal(response.headers.get("content-range"), "bytes 1-3/16");
+    assert.match(response.headers.get("cache-control"), /immutable/);
+    assert.equal(await response.text(), "123");
+  }
+  assert.equal((await get(blob + ".bin")).status, 404);
+});

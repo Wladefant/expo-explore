@@ -38,7 +38,7 @@ Each completed ingest rebuilds history and replaces runs/current with a relative
 ```sh
 node build-history.mjs --root "$ATLAS_DATA"
 docker compose -p atlas-v2 -f docker-compose.atlas.yml up -d --wait
-url=http://127.0.0.1:14311
+url=http://127.0.0.1:4310
 curl -fsS "$url/healthz"
 curl -fsS "$url/history.json" | node -pe 'JSON.parse(require("fs").readFileSync(0)).current'
 curl -fsS "$url/agent/latest.json"
@@ -48,7 +48,7 @@ test -n "$clip"
 curl -fsS -r 0-15 -D - -o /dev/null "$url/blobs/sha256/$(basename "$clip")"
 ```
 
-Verify the expected commit, a 206 with Content-Range and playback/seeking. Behind the existing authentication route /, /history.json, /blobs/sha256/, /agent/ and /explore/ to the loopback port, preserving Range and If-Range. Keep other routes unchanged. Verify the actual edge configuration and access policy before switching. Repeat the checks against https://atlas.wladefant.de from an authenticated session. Roll back by restoring the previous proxy routes first, then running `docker compose -p atlas-v2 -f docker-compose.atlas.yml down`. The legacy store remains intact.
+Verify the expected commit, a 206 with Content-Range and playback/seeking. Keep the entire hostname behind Access, including health, status and immutable media. Route the Tunnel only to loopback and preserve Host, cookies, Range and If-Range. Never bypass Access on cache hits. The standalone nginx gallery serves both / and /map. For the interactive viewer, keep /, /map and its deep links, viewer assets and /api/* together on the existing Node origin. Route /history.json, /history.v1.json, /blobs/sha256/, /agent/ and /explore/ to nginx. Alternatively mount the publication directory read-only in the Node container and set ATLAS_DATA to its in-container path for the same published endpoints. Node requires the viewer session from the initial document. Use distinct loopback ports for coexisting services. Keep the two history formats separate. The timeline API reads history.v1.json when ATLAS_DATA is configured. Verify the actual edge configuration and access policy before switching. Repeat the checks against https://atlas.wladefant.de from an authenticated session. Roll back by restoring the previous proxy routes first, then running `docker compose -p atlas-v2 -f docker-compose.atlas.yml down`. The legacy store remains intact.
 
 ## Retention
 
@@ -58,3 +58,7 @@ du -sh "$ATLAS_DATA"
 ```
 
 The default is preview. After backup and review, repeat with --apply instead of --dry-run. This removes all but the newest 30 runs, including unique revisions. Choose a larger count if needed. The estimate counts logical blob bytes once, excluding metadata and filesystem overhead. External hardlinks pin blobs. Never point this tool at the legacy tree. Measure actual savings after backfill and retain a verified off-host backup before separately approving legacy retirement. The 1–2 GB goal depends on unique content and is not guaranteed.
+
+## Edge verification
+
+Run `node verify-live.mjs --loopback` on the origin with a native export and a clip. Run `node verify-live.mjs --access-only` to check anonymous redirects. For the full live check use `node verify-live.mjs` with CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET supplied by a trusted environment and an Access service policy. The script never follows redirects. The origin uses gzip. Brotli can be negotiated at Cloudflare.
