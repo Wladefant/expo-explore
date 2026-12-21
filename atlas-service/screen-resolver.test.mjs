@@ -1,3 +1,4 @@
+import { auditHistory, guardCaptures } from "./canonical-guard.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -253,4 +254,177 @@ test("rebuild merges old and new names, preserves variants and keeps phone revis
   assert.equal(read("runs/z-old/run.json").screens[0].name, "08_parent_pin");
   rebuild();
   assert.deepEqual(read("history.json"), history);
+});
+
+test("historical batch 7–15 keys preserve their sources across rebuilds", () => {
+  const historical = {
+    "parent-pin": [
+      "b07-01-pin-initial-neutral",
+      "b08-03w-pin-screen",
+      "b10-03w-pin-screen",
+    ],
+    "parent-home": ["b12-02-parent-home"],
+    "parent-settings": [
+      "b07-03-parent-settings-top",
+      "b08-04-parent-settings-top",
+      "b09-00-ps-top",
+      "b12-00b-ps-top",
+      "b15-00b-ps-sha",
+    ],
+    "emergency-contacts": [
+      "b07-04-ps-notfallkontakte-clean-header",
+      "b10-04a-add-contact-form",
+    ],
+    "child-home": [
+      "b07-07z-child-start-state",
+      "b10-03y-child-home",
+      "b13-03a-child-home-top",
+      "b13-03b-child-home-scrolled",
+      "b15-02a-home-mic-tap-result",
+    ],
+    "child-chats": ["b07-08a-chats-blur-fade"],
+    stories: ["b07-08b-stories-blur-fade", "b12-04a-stories-scrolled-blur"],
+    "child-chat": [
+      "b07-10a-child-stream-dot",
+      "b07-10b-child-settled-actions",
+      "b13-06-chat-composer",
+      "b13-06a-chat-voice-t1-transcribed",
+    ],
+    explorer: [
+      "b08-01-explorer-fixed",
+      "b10-01a-explorer-listening",
+      "b10-01b-explorer-reply",
+    ],
+    "your-data": ["b08-05a-deine-daten-top", "b08-05b-deine-daten-scrolled"],
+    subscription: [
+      "b08-07a-abo-details-initial",
+      "b08-07b-abo-details-loaded",
+      "b08-07c-abo-details-scrolled",
+      "b08-08-abo-plan-card-familie-plus",
+      "b09-02a-abo-details",
+      "b09-02c-abo-scrolled",
+      "b09-02d-abo-plan-card",
+      "b10-05-abo-familie-plus-card",
+    ],
+    "usage-limits": [
+      "b09-01a-nutzungslimits-top",
+      "b09-01b-nutzungslimits-scrolled",
+      "b09-01c-nutzungslimits-bottom",
+    ],
+    "melody-maker": [
+      "b12-04b-melodies-scrolled-blur",
+      "b13-02a-melodies-scrolled-blur",
+      "b13-02b-melodies-after-bg",
+    ],
+    "security-settings": [
+      "b10-04b-security-change-pin",
+      "b10-04b2-change-pin-screen",
+    ],
+    paywall: ["b12-01a-paywall-familie", "b12-01b-paywall-familie-plus"],
+    "parent-menu": ["b12-02-parent-drawer"],
+    "safety-center": [
+      "b12-02a-safety-center-top",
+      "b12-02b-safety-center-sos-card",
+      "b12-02c-sos-safety-alerts",
+    ],
+    language: [
+      "b12-03-lang-picker-de",
+      "b12-03a-lang-switched-en",
+      "b12-03b-lang-switched-de",
+      "b13-01a-lang-en-sync-check",
+      "b13-01b-lang-de-sync-check",
+      "b15-03a-lang-en-sync",
+      "b15-03b-lang-de-sync",
+    ],
+    collections: [
+      "b10-02a-stories-pill-miss",
+      "b10-02b-melodies-pill-miss",
+      "b15-01c-col-skizzenbuch-bluelagoon",
+      "b12-04-collections-pills",
+      "b13-02-col-initial",
+      "b15-01a-col-active-pill-default",
+    ],
+    "melody-player": [
+      "b13-02c-melody-playing",
+      "b13-02e-melody-playing-active",
+      "b13-02d-melody-after-bg",
+      "b13-02f-melody-after-bg-active",
+    ],
+    "child-settings": ["b13-05-child-settings"],
+    "choose-voice": ["b13-05a-child-choose-voice"],
+    "voice-mode": [
+      "b07-02-parent-voice-ring-clearance",
+      "b13-06b-voice-mode-entered",
+      "b13-06b-voice-mode-t1",
+      "b13-06c-voice-mode-after-bg",
+      "b15-02b-voice-listening",
+      "b15-02c-voice-t1-settled",
+      "b15-02d-voice-t2-after-bg",
+    ],
+  };
+  for (const [id, keys] of Object.entries(historical)) {
+    for (const name of keys) {
+      const result = canonicalCapture({ name, poster: "p" });
+      assert.equal(result.name, id, name);
+      assert.equal(result.sourceName, name);
+      assert.deepEqual(canonicalCapture(result), result);
+    }
+  }
+});
+
+test("nested decorations retain numbered aliases and unknown names", () => {
+  assert.equal(
+    resolveScreen("batch29_run-4_step-2_14a_explorer-before-v2-fixed.png").id,
+    "explorer",
+  );
+  assert.equal(
+    resolveScreen("run3-variant-2-05-voice-after-clean").id,
+    "choose-voice",
+  );
+  assert.equal(resolveScreen("14a_explorer").id, "explorer");
+  assert.equal(resolveScreen("batch29-01a-explorerish-miss"), undefined);
+  assert.equal(resolveScreen("b10-03z-b10p2b-start"), undefined);
+});
+
+test("guard suggests without guessing or logging private paths", () => {
+  const warnings = [];
+  const name = "private/b10-01a-explorr-fixed";
+  const names = ["home", name, "competitors/a/home"];
+  const options = { warn: (line) => warnings.push(line) };
+  assert.deepEqual(guardCaptures(names, options), [
+    { index: 1, name, suggestion: "explorer" },
+  ]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /explorer/);
+  assert.doesNotMatch(warnings[0], /private/);
+  assert.equal(canonicalCapture({ name }).name, name);
+  assert.deepEqual(
+    guardCaptures(names, { strict: true, product: "other" }),
+    [],
+  );
+  assert.deepEqual(
+    guardCaptures(names, { strict: true, repository: "other/app" }),
+    [],
+  );
+});
+
+test("history audit counts all revisions, including duplicate sources and ambiguous inputs", () => {
+  const report = auditHistory({
+    runs: [{ id: "qa" }],
+    screens: {
+      "child-home": [{ run: "qa", name: "child-home", sourceName: "home" }],
+      old: [
+        { run: "qa", name: "b10-01a-explorer-listening" },
+        { run: "qa", name: "b10-01a-explorer-listening" },
+      ],
+      current: [{ run: "qa", name: "current" }],
+    },
+  });
+  assert.deepEqual(report.all, { total: 4, previouslyMapped: 1, mapped: 3 });
+  assert.deepEqual(report.labeled, {
+    total: 3,
+    previouslyMapped: 1,
+    mapped: 3,
+  });
+  assert.equal(report.unresolved[0].name, "current");
 });
