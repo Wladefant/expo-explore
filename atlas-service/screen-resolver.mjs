@@ -50,15 +50,16 @@ export function resolveScreen(source) {
   const stem = path
     .split("/")
     .pop()
-    .replace(/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/, "");
+    .replace(/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/, "")
+    .replace(/--\d+$/, "");
   const node = stem.match(/(?:^row-|^|__)(\d+)[-:](\d+)(?:__|$)/);
   if (node) return nodes.get(node[1] + "-" + node[2]);
 
   const raw = stem.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  // Legacy runs prefix steps with locale, issue, wave, or capture IDs.
+  // Legacy and batch QA runs prefix steps with batch, step, date, locale, issue, wave, or capture IDs.
   const key = raw
     .replace(
-      /^(?:(?:[a-f0-9]{8}|\d+(?:[a-z]\d*)?|pr\d+|issue\d+|owner\d+|pf|phone-dev|wave\d+|alert|cycle|c\d+|w\d+[a-z]?|interim|before|after|screen|de|en|german|english|tabs|parked|settled|back-to|returned-to|heylolo)-)+/,
+      /^(?:(?:20\d{2}-\d{2}-\d{2}|20\d{6}t\d{6}z?|[a-f0-9]{8}|b\d+(?:p\d+[a-z]?)?|batch\d+|s\d+[a-z]?|step-?\d+[a-z]?|a\d+[a-z]?|p\d+[a-z]?|\d+(?:[a-z]\d*)?|pr\d+|issue\d+|owner\d+|pf|phone-dev|private-dev|dev|qa|revyl|local|live|native|original|verified|verify|fresh|clean|phone|tablet|wave\d+[a-z]?|alert|cycle|c\d+|w\d+[a-z]?|interim|before|after|screen|de|en|german|english|tabs|parked|settled|back-to|returned-to|heylolo)-)+/,
       "",
     )
     .replace(/-t\d+$/, "");
@@ -73,6 +74,8 @@ export function resolveScreen(source) {
     const match = prefixes.get(key.slice(0, end));
     if (match) return match;
   }
+  const exactPrefix = prefixes.get(key);
+  if (exactPrefix) return exactPrefix;
 }
 
 export function canonicalCapture(capture, product, repository) {

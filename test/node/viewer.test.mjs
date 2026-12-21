@@ -792,3 +792,38 @@ test("serves published Atlas indexes and range media only within a viewer sessio
   }
   assert.equal((await get(blob + ".bin")).status, 404);
 });
+
+test("serves unified Atlas v2 history with canonical screen alias resolution on /api/history", async t => {
+  const cwd = await mkdtemp(join(tmpdir(), "expo-atlas-canonical-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await createMap(cwd);
+  const atlasRoot = join(cwd, "atlas");
+  await mkdir(join(atlasRoot, "runs/current"), { recursive: true });
+  await writeFile(join(atlasRoot, "history.v1.json"), JSON.stringify({ runs: [], screenRevisions: {} }));
+  await writeFile(join(atlasRoot, "history.json"), JSON.stringify({
+    schema: 1,
+    current: "run-2",
+    runs: [
+      { id: "run-1", timestamp: "2026-12-01T00:00:00.000Z", commit: "aaaa1111", branch: "main", changedScreens: ["explorer"] },
+      { id: "run-2", timestamp: "2026-12-10T00:00:00.000Z", commit: "bbbb2222", branch: "main", changedScreens: ["explorer"] },
+    ],
+    screenMap: [{ id: "explorer", title: "Explorer" }],
+    screens: {
+      explorer: [
+        { run: "run-1", name: "explorer", sourceName: "14a_explorer", poster: "/blobs/sha256/1111.webp" },
+        { run: "run-2", name: "explorer", sourceName: "b10-01a-explorer-listening", poster: "/blobs/sha256/2222.webp" },
+      ],
+    },
+  }));
+  const viewer = await startViewerServer({ root: join(cwd, ".explore"), atlasRoot, viewerRoot, port: 0 });
+  t.after(() => viewer.close());
+  const page = await fetch(viewer.url + "map");
+  const Cookie = page.headers.get("set-cookie").split(";")[0];
+  const res = await fetch(viewer.url + "api/history?screen=b10-02a-stories-pill-miss", { headers: { Cookie } });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.runs.length, 2);
+  assert.equal(body.screens.explorer.length, 2);
+  assert.equal(body.canonicalIdByRawId["b10-01a-explorer-listening"], "explorer");
+  assert.equal(body.canonicalIdByRawId["b10-02a-stories-pill-miss"], "collections");
+});
