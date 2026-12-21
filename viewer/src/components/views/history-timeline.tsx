@@ -7,6 +7,7 @@ import { artifactUrl, indexMap, type MapIndex, type ExploreMap } from "../../uti
 import { primaryScreenshotForScreen } from "../../utils/screen-images";
 import { screenLabel } from "../../utils/screen-path";
 import { ScreenshotImage } from "../shared/screenshot-image";
+import { MotionComparePlayer } from "../compare/motion-compare-player";
 import { HistoryStrip } from "./screens-filmstrip";
 import "./history.css";
 
@@ -28,16 +29,26 @@ function Capture({row, time, duration}: {
 }
 
 function Comparison({a,b,query,update}: Navigation & {a: Revision; b: Revision}) {
+  const [analysis, setAnalysis] = useState(false);
   const [split,setSplit] = useState(50);
   const [length,setLength] = useState(0);
   const duration = (ms: number) => setLength(previous => Math.max(previous, ms));
   const raw = Number(query.get("t"));
   const time = Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : 0;
   const swipe = query.get("mode") !== "side";
+  if (analysis) return <section style={{ display: "flex", flexDirection: "column", height: "70vh", minHeight: 480 }}>
+    <button type="button" onClick={() => setAnalysis(false)}>Back to history frames</button>
+    <MotionComparePlayer pair={{
+      before: { ...a.motion, id: a.id, src: a.video, poster: a.poster },
+      after: { ...b.motion, id: b.id, src: b.video, poster: b.poster },
+    }} onFallback={() => setAnalysis(false)} />
+  </section>;
   return (
     <section className="history-compare">
       <div className="history-row">
         <b>Before · {a.sha.slice(0,8)}</b>
+        {a.video && b.video && (a.motion || b.motion) &&
+          <button type="button" onClick={() => setAnalysis(true)}>Analyze motion and audio</button>}
         <select aria-label="Comparison mode" value={swipe ? "swipe" : "side"}
           onChange={event => update({mode:event.target.value}, true)}>
           <option value="swipe">Swipe</option><option value="side">Side by side</option>
@@ -112,6 +123,7 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
           product, run: run.id, sha: run.build.gitCommit || run.id, date: run.createdAt,
           branch: "", pr: "", id: canonicalId, name: screenLabel(screen, index),
           poster: artifactUrl(primaryScreenshotForScreen(screen, index), buildId) ?? "",
+          ...(clip && { motion: clip }),
           video: clip ? artifactUrl(videos.get(clip.src), buildId) ?? "" : "",
           changed: !buildId && !!changed?.has(screen.id),
         });
@@ -123,6 +135,7 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
       local.delete(key(row.run, row.id));
       return {
         ...row, name: row.name === row.id ? capture.name : row.name,
+        ...(capture.motion && (!row.video || row.video === capture.video) && { motion: capture.motion }),
         video: row.video || capture.video, poster: row.poster || capture.poster,
         changed: row.changed || capture.changed,
       };

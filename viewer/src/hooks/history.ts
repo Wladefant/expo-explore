@@ -1,13 +1,23 @@
+import type { MotionMetadata } from "../../../src/contracts/motion";
 import { useEffect, useState } from "react";
 
 export type Revision = {
   product: string; branch: string; pr: string; sha: string; date: string;
   id: string; name: string; poster: string; video: string; changed: boolean;
-  run: string;
+  run: string; motion?: MotionMetadata;
 };
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
+}
+
+function audioMetadata(capture: Record<string, unknown>) {
+  const { peaks, markers } = capture;
+  const motion: MotionMetadata = {};
+  if (Array.isArray(peaks) && peaks.every(x => Number.isFinite(x) && x >= 0 && x <= 1)) motion.peaks = peaks;
+  if (Array.isArray(markers)) motion.markers = markers.filter(m =>
+    Number.isFinite(m?.atMs) && m.atMs >= 0 && ["tap", "tts_first_audio", "sfx"].includes(m.kind));
+  return motion.peaks?.length || motion.markers?.length ? { motion } : {};
 }
 
 function label(...values: unknown[]): string {
@@ -147,6 +157,7 @@ export function readHistory(value: unknown): Revision[] {
           pr: label(run.pr, run.prNumber, record(run.pullRequest).number).replace(/^#/, ""),
           date: label(run.date, run.createdAt, run.capturedAt, run.timestamp),
           poster: media(capture.poster, capture.screenshotUrl, capture.screenshot),
+          ...audioMetadata(capture),
           video: media(capture.clip, capture.videoUrl, capture.video),
           changed: capture.changed === true || changedScreens.includes(canonicalId),
         });
@@ -170,6 +181,7 @@ export function readHistory(value: unknown): Revision[] {
         pr: label(run.pr, run.prNumber, record(run.pullRequest).number).replace(/^#/, ""),
         date: label(run.date, run.createdAt, run.capturedAt, run.timestamp),
         poster: media(screen.poster, screen.screenshotUrl, screen.screenshot, clip.poster, clip.posterUrl),
+        ...audioMetadata(clip),
         video: media(screen.videoUrl, screen.video, clip.url, clip.src, clip.path),
         changed: screen.changed === true || screen.status === "changed",
       });

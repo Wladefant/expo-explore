@@ -71,3 +71,13 @@ test("Atlas v2 history resolves batch-prefixed raw IDs to canonical multi-run re
   assert.equal(explorerRevs[0].name, "Explorer");
   assert.equal(explorerRevs[1].poster, "/blobs/sha256/2222.webp");
 });
+
+test("Atlas history carries audio cues to the motion player and ignores malformed samples", () => {
+  const cue = { kind: "tts_first_audio", atMs: 180 };
+  const rows = readHistory({ runs: [{ id: "capture" }], screens: {
+    home: [{ run: "capture", clip: "/clip.mp4", peaks: [0, 1], markers: [cue, null] }],
+    other: [{ run: "capture", clip: "/other.mp4", peaks: [2] }],
+  } });
+  assert.deepEqual(rows[0].motion, { peaks: [0, 1], markers: [cue] });
+  assert.equal(rows[1].motion, undefined);
+});
