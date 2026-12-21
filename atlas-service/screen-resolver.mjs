@@ -78,8 +78,8 @@ export function resolveScreen(source) {
   if (exactPrefix) return exactPrefix;
 }
 
-export function canonicalCapture(capture, product, repository) {
-  if (
+export function usesRegistry(product, repository) {
+  return !(
     (repository && repository !== "Wladefant/heylolo-app") ||
     (product &&
       ![
@@ -87,8 +87,11 @@ export function canonicalCapture(capture, product, repository) {
         "com.wladefant.heylolo",
         "ai.heylolo.app",
       ].includes(product))
-  )
-    return capture;
+  );
+}
+
+export function canonicalCapture(capture, product, repository) {
+  if (!usesRegistry(product, repository)) return capture;
   const sourceName = capture.sourceName ?? capture.name;
   const screen = resolveScreen(sourceName);
   if (!screen) {

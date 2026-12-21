@@ -30,6 +30,22 @@
   color: var(--text);
   background: var(--screen);
 }
+.figma-controls, .figma-controls label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.figma-controls { padding: 6px; min-height: 44px; }
+.figma-controls select, .figma-controls input { max-width: 40vw; color: inherit; }
+.figma-controls select { background: var(--surface); padding: 4px; border-radius: 6px; }
+.compare-section:has(.figma-controls) { --compare-gap: 42px; }
+.compare-section .compare-stage[data-figma="split"] {
+  --compare-split-gap: 12px;
+  --compare-frame-height: min(var(--compare-available-height), calc((var(--compare-pane-width) - 24px) / 3 / var(--compare-aspect)));
+}
 .compare-section-empty { color: var(--secondary); font-size: 13px; }
 
 /* ── Command bar ─────────────────────────────────────────────────────────── */

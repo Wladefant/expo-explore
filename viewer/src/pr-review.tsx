@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import { mountReview } from "../../atlas-service/review.mjs";
 
-export function PrReview() {
+import { mountReleases } from "../../atlas-service/releases.mjs";
+
+export function PrReview({ releases = false }: { releases?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = host.current!;
@@ -16,8 +18,9 @@ export function PrReview() {
         : await fetch("/api/atlas/history.json", { signal: controller.signal });
       if (response && !response.ok) throw new Error();
       const history = embedded ?? (await response?.json());
-      if (!controller.signal.aborted)
-        cleanup = mountReview(element, history, embedded ? "" : "/api/atlas");
+      if (controller.signal.aborted) return;
+      if (releases) mountReleases(element, history, embedded ? "" : "/api/atlas");
+      else cleanup = mountReview(element, history, embedded ? "" : "/api/atlas");
     }
     load().catch(() => {
       if (!controller.signal.aborted)
@@ -28,11 +31,11 @@ export function PrReview() {
       controller.abort();
       cleanup?.();
     };
-  }, []);
+  }, [releases]);
   return (
     <main style={{ height: "100dvh", overflow: "auto", padding: "3vw" }}>
-      <a href="?view=history">Back to history</a>
-      <h1>PR review</h1>
+      <a href="/?view=history">Back to history</a> · <a href={releases ? "/?view=pr" : "/releases"}>{releases ? "PR review" : "Releases"}</a>
+      <h1>{releases ? "Visual release changelog" : "PR review"}</h1>
       <div ref={host}>Loading history…</div>
     </main>
   );

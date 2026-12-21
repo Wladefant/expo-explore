@@ -11,6 +11,8 @@ services:
       - ./atlas.mjs:/usr/share/nginx/html/atlas.mjs:ro
       - ./topology.mjs:/usr/share/nginx/html/topology.mjs:ro
       - ./review.mjs:/usr/share/nginx/html/review.mjs:ro
+      - ./releases.mjs:/usr/share/nginx/html/releases.mjs:ro
+      - ../src/contracts/releases.mjs:/usr/share/nginx/html/src/contracts/releases.mjs:ro
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4310/healthz"]
       interval: 30s

@@ -182,6 +182,7 @@
         required
       /><datalist id="names"></datalist><button>Jump</button>
     </form>
+    <a href="/releases">Releases</a>
     <a href="?view=pr">PR review</a>
     <button aria-label="Zoom out" id="out">−</button
     ><button aria-label="Zoom in" id="in">+</button
@@ -212,7 +213,8 @@
   </dialog>
   <script type="module">
     const query = new URLSearchParams(location.search);
-    if (query.has("pr") || query.get("view") === "pr") {
+    const releases = /^\/releases\/?$/.test(location.pathname);
+    if (releases || query.has("pr") || query.get("view") === "pr") {
       for (const node of document.querySelectorAll("#map-bar, main, footer")) {
         node.hidden = true;
       }
@@ -220,12 +222,13 @@
       const host = document.querySelector("#review-host");
       section.hidden = false;
       try {
-        const [{ mountReview }, response] = await Promise.all([
-          import("/review.mjs"),
+        if (releases) section.querySelector("h1").textContent = "Atlas · Releases";
+        const [view, response] = await Promise.all([
+          releases ? import("/releases.mjs") : import("/review.mjs"),
           fetch("/history.json"),
         ]);
         if (!response.ok) throw new Error();
-        mountReview(host, await response.json());
+        (releases ? view.mountReleases : view.mountReview)(host, await response.json());
       } catch {
         host.textContent = "History unavailable. Reload to try again.";
       }

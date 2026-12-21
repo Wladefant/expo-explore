@@ -26,7 +26,7 @@ const reviewingPr = query.get("view") === "pr" || (query.has("pr") && !query.has
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <TooltipProvider>
-      {reviewingPr ? <PrReview /> : <App />}
+      {/^\/releases\/?$/.test(location.pathname) ? <PrReview releases /> : reviewingPr ? <PrReview /> : <App />}
     </TooltipProvider>
   </StrictMode>,
 );
