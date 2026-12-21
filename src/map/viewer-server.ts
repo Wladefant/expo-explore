@@ -1,3 +1,4 @@
+import { viewerHistory, type Publication } from "./viewer-history.js";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import {
@@ -613,33 +614,6 @@ type ViewerSource =
 
 let validateHistory: import("ajv").ValidateFunction<HistoryIndex> | undefined;
 
-type ScreenResolverModule = {
-  registry: ReadonlyArray<{ id: string; aliases?: readonly string[]; patterns?: readonly string[] }>;
-  resolveScreen: (source: string) => { id: string; title?: string } | undefined;
-};
-
-let screenResolverPromise: Promise<ScreenResolverModule | undefined> | undefined;
-
-async function loadScreenResolver(): Promise<ScreenResolverModule | undefined> {
-  screenResolverPromise ??= (async () => {
-    try {
-      const moduleUrl = new URL("../../atlas-service/screen-resolver.mjs", import.meta.url).href;
-      return await import(moduleUrl) as ScreenResolverModule;
-    } catch {
-      return undefined;
-    }
-  })();
-  return await screenResolverPromise;
-}
-
-type AtlasHistoryFile = {
-  schema?: number;
-  runs?: unknown[];
-  screens?: Record<string, Array<{ run?: string; name?: string; sourceName?: string; poster?: string; clip?: string }>>;
-  screenMap?: unknown[];
-  [key: string]: unknown;
-};
-
 async function readAtlasHistory(
   atlasRoot: string,
   source: ViewerSource,
@@ -649,64 +623,22 @@ async function readAtlasHistory(
   const info = await lstat(path).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error;
   });
-  if (!info || !info.isFile()) return undefined;
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
-  let parsed: AtlasHistoryFile;
-  try {
-    parsed = JSON.parse(await handle.readFile("utf8")) as AtlasHistoryFile;
-  } finally {
-    await handle.close();
-  }
-  if (!Array.isArray(parsed.runs) || parsed.runs.length === 0 || !parsed.screens || typeof parsed.screens !== "object") {
-    return undefined;
-  }
-  const canonicalIdByRawId: Record<string, string> = {};
-  for (const [canonicalId, captures] of Object.entries(parsed.screens)) {
-    canonicalIdByRawId[canonicalId] = canonicalId;
-    if (!Array.isArray(captures)) continue;
-    for (const capture of captures) {
-      if (capture?.sourceName) canonicalIdByRawId[capture.sourceName] = canonicalId;
-    }
-  }
-  const resolver = await loadScreenResolver();
-  if (resolver) {
-    for (const screen of resolver.registry) {
-      canonicalIdByRawId[screen.id] = screen.id;
-      for (const alias of screen.aliases ?? []) {
-        canonicalIdByRawId[alias] = screen.id;
-      }
-    }
-    const registerRaw = (raw?: string | null) => {
-      if (!raw) return;
-      const match = resolver.resolveScreen(raw);
-      if (match) canonicalIdByRawId[raw] = match.id;
-    };
-    registerRaw(requestedScreen);
+  if (info && !info.isFile()) throw new ExploreError("Expected a regular Atlas history file");
+  let parsed: Publication | undefined;
+  if (info) {
+    const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
-      if (source.mode === "map") {
-        const snapshot = await source.readSnapshot();
-        for (const screen of snapshot.map.screens) {
-          registerRaw(screen.id);
-          registerRaw(screen.route);
-        }
-      } else {
-        const snapshot = await source.readSnapshot();
-        for (const build of snapshot.workspace.builds.values()) {
-          for (const screen of build.map.screens) {
-            registerRaw(screen.id);
-            registerRaw(screen.route);
-          }
-        }
-      }
-    } catch {
-      // Ignore snapshot read errors when enriching aliases; history itself is still valid.
+      parsed = JSON.parse(await handle.readFile("utf8")) as Publication;
+    } finally {
+      await handle.close();
     }
   }
-  return {
-    ...parsed,
-    canonicalIdByRawId,
-    screenAliases: canonicalIdByRawId,
-  };
+  const fallback = parsed?.runs.length ? undefined : await readHistory(resolve(atlasRoot, "history.v1.json"));
+  const snapshot = await source.readSnapshot();
+  return "workspace" in snapshot
+    ? viewerHistory(parsed, fallback, [...snapshot.workspace.builds].map(([buildId, build]) =>
+      ({ buildId, map: build.map })), requestedScreen, snapshot.workspace.catalog.name)
+    : viewerHistory(parsed, fallback, [{map: snapshot.map}], requestedScreen);
 }
 
 async function readHistory(path: string): Promise<HistoryIndex | undefined> {
@@ -800,8 +732,7 @@ function createRequestHandler(
 
       if (path === "/api/history" || path === "/history.v1.json" || (!atlasRoot && path === "/history.json")) {
         const history = path === "/api/history" && atlasRoot
-          ? (await readAtlasHistory(atlasRoot, source, requestUrl.searchParams.get("screen"))
-            ?? await readHistory(resolve(atlasRoot, "history.v1.json")))
+          ? await readAtlasHistory(atlasRoot, source, requestUrl.searchParams.get("screen"))
           : atlasRoot
             ? await readHistory(resolve(atlasRoot, "history.v1.json"))
             : (await readHistory(historyPath) ?? await readHistory(resolve(dirname(historyPath), "history.v1.json")));

@@ -1,14 +1,6 @@
-import { readFileSync } from "node:fs";
+import registry from "../phone-atlas/apps/heylolo-screen-registry.json" with { type: "json" };
 
-export const registry = JSON.parse(
-  readFileSync(
-    new URL(
-      "../phone-atlas/apps/heylolo-screen-registry.json",
-      import.meta.url,
-    ),
-    "utf8",
-  ),
-);
+export { registry };
 export const screenMap = registry.map(
   ({ id, title, route, order, flow, parentIds }) => ({
     id,
@@ -76,6 +68,10 @@ export function resolveScreen(source) {
   }
   const exactPrefix = prefixes.get(key);
   if (exactPrefix) return exactPrefix;
+}
+
+export function isBatchScreen(id) {
+  return /^b\d+-/i.test(id) && !!resolveScreen(id);
 }
 
 export function canonicalCapture(capture, product, repository) {

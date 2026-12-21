@@ -25,3 +25,5 @@
 .history-stage.swipe > div { position:absolute; inset:0; }
 .history-stage i { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); }
 .history-compare input { display:block; width:100%; accent-color:var(--accent-strong); margin:10px 0; }
+.history-view.atlas-compare { position:absolute; inset:76px 0 84px; overflow:auto; max-height:none; }
+.history-row select { max-width:min(310px,65vw); }

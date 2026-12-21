@@ -52,3 +52,24 @@ export function withScreenshotScreens(map: ExploreMap): ExploreMap {
   }
   return result;
 }
+
+/** Project missing Atlas screens into the viewer only. Never change recorded coverage or transitions. */
+export function withAtlasScreens(map: ExploreMap, history: import("../hooks/history").HistoryData): ExploreMap {
+  const present = new Set(map.screens.map(s => history.aliases.get(s.id) ?? s.id));
+  const latest = new Map<string, import("../hooks/history").Revision>();
+  for (const row of history.rows) {
+    if (row.product === "HeyLoLo" && !present.has(row.id) && /^\/blobs\/sha256\/[a-f0-9]{64}\.webp$/.test(row.poster)) {
+      latest.set(row.id, row);
+    }
+  }
+  if (!latest.size) return map;
+  const artifacts = [...latest.values()].map(row => ({
+    id: row.id, kind: "screenshot" as const, path: row.name + ".webp", createdAt: row.date,
+    sha256: row.poster.slice(-69,-5), mimeType: "image/webp", publicUrl: row.poster,
+  }));
+  const extra = withScreenshotScreens({...map, screens: [], artifacts});
+  return {
+    ...map, screens: [...map.screens,...extra.screens], variants: [...map.variants,...extra.variants],
+    observations: [...map.observations,...extra.observations], artifacts: [...map.artifacts,...artifacts],
+  };
+}

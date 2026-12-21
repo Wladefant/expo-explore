@@ -1,3 +1,4 @@
+import { resolveScreen } from "../../../atlas-service/screen-resolver.mjs";
 import { useEffect, useState } from "react";
 
 export type Revision = {
@@ -45,13 +46,44 @@ function screensByRun(value: unknown) {
   return result;
 }
 
-const STRIP_PREFIX_RE =
-  /^(?:(?:20\d{2}-\d{2}-\d{2}|20\d{6}t\d{6}z?|[a-f0-9]{8}|b\d+(?:p\d+[a-z]?)?|batch\d+|s\d+[a-z]?|step-?\d+[a-z]?|a\d+[a-z]?|p\d+[a-z]?|\d+(?:[a-z]\d*)?|pr\d+|issue\d+|owner\d+|pf|phone-dev|private-dev|dev|qa|revyl|local|live|native|original|verified|verify|fresh|clean|phone|tablet|wave\d+[a-z]?|alert|cycle|c\d+|w\d+[a-z]?|interim|before|after|screen|de|en|german|english|tabs|parked|settled|back-to|returned-to|heylolo)-)+/;
+export type HistoryData = { rows: Revision[]; aliases: Map<string, string> };
+
+export function historyData(value: unknown): HistoryData {
+  const aliases = new Map(Object.entries(readHistoryAliases(value)));
+  return { rows: readHistory(value), aliases };
+}
+
+export function useViewerHistory(enabled: boolean, revision: unknown) {
+  const [data, setData] = useState<HistoryData>();
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    const embedded = historyData((window as Window & {__EXPO_EXPLORE_HISTORY__?: unknown}).__EXPO_EXPLORE_HISTORY__);
+    if (embedded.rows.length) setData(embedded);
+    else fetch("/api/history", { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(value => { if (!controller.signal.aborted) setData(historyData(value)); })
+      .catch(() => { if (!controller.signal.aborted) setData(historyData(null)); });
+    return () => controller.abort();
+  }, [enabled, revision]);
+  return data;
+}
+
+export function revisionsFor(rows: Revision[], screen: string, aliases: Map<string,string> | undefined,
+  app?: string | null, run?: string) {
+  // A bookmarked capture may have aged out of both stores. Use the same
+  // resolver as ingestion only when this server advertises a canonical index.
+  const id = aliases?.size && (!app || app === "HeyLoLo")
+    ? aliases.get(screen) ?? resolveScreen(screen)?.id ?? screen : screen;
+  const product = app || rows.find(row => row.id === id && row.run === run)?.product
+    || rows.find(row => row.id === id)?.product;
+  return rows.filter(row => row.id === id && row.product === product);
+}
 
 export function readHistoryAliases(value: unknown): Record<string, string> {
   const root = record(value);
-  const aliases: Record<string, string> = {};
-  for (const table of [root.canonicalIdByRawId, root.screenAliases]) {
+  const aliases: Record<string, string> = Object.create(null);
+  for (const table of [root.canonicalIdByRawId, root.screenAliases, root.canonicalByRawId]) {
     if (!table || typeof table !== "object" || Array.isArray(table)) continue;
     for (const [rawId, canonicalId] of Object.entries(record(table))) {
       if (typeof canonicalId === "string" && canonicalId.trim()) {
@@ -60,6 +92,7 @@ export function readHistoryAliases(value: unknown): Record<string, string> {
       }
     }
   }
+  if (root.canonicalByRawId) return aliases;
   const screens = root.screens;
   if (screens && typeof screens === "object" && !Array.isArray(screens)) {
     for (const [canonicalId, captures] of Object.entries(record(screens))) {
@@ -87,21 +120,7 @@ export function resolveCanonicalScreenId(
   const lower = trimmed.toLowerCase();
   if (aliases[trimmed]) return aliases[trimmed];
   if (aliases[lower]) return aliases[lower];
-  const stem = lower
-    .replaceAll("\\", "/")
-    .split("/")
-    .pop()!
-    .replace(/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/, "")
-    .replace(/--\d+$/, "");
-  const normalized = stem.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  if (aliases[normalized]) return aliases[normalized];
-  const stripped = normalized.replace(STRIP_PREFIX_RE, "").replace(/-t\d+$/, "");
-  if (aliases[stripped]) return aliases[stripped];
-  for (let end = stripped.lastIndexOf("-"); end > 0; end = stripped.lastIndexOf("-", end - 1)) {
-    const candidate = stripped.slice(0, end);
-    if (aliases[candidate]) return aliases[candidate];
-  }
-  return trimmed;
+  return resolveScreen(trimmed)?.id ?? trimmed;
 }
 
 export function readHistory(value: unknown): Revision[] {

@@ -153,6 +153,7 @@ export function artifactUrl(
   if (!artifact) return undefined;
   if (REPORT_SOURCE.data) return embeddedArtifactUrl(artifact.sha256);
   if (artifact.publicUrl) {
+    if (/^\/blobs\/sha256\/[a-f0-9]{64}\.webp$/.test(artifact.publicUrl)) return artifact.publicUrl;
     try {
       const url = new URL(artifact.publicUrl);
       return url.protocol === "https:" && !url.username && !url.password ? url.href : undefined;
