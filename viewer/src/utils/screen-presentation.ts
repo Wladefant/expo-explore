@@ -233,6 +233,9 @@ function firstDiffWithScreenshot(
 function familyEvidence(diffs: readonly ScreenDiff[]): {
   changeSummary: string;
   note?: string;
+  beforePin?: NonNullable<ScreenDiff["beforePin"]>;
+  afterPin?: NonNullable<ScreenDiff["afterPin"]>;
+  motion?: NonNullable<ScreenDiff["motion"]>;
   beforeScreenshot?: string;
   afterScreenshot?: string;
   screenshotAspect?: number;
@@ -264,6 +267,9 @@ function familyEvidence(diffs: readonly ScreenDiff[]): {
     diffs.flatMap((diff) => diff.runtimeEvidenceRefs ?? []),
   )];
   const metadata = {
+    ...((paired ?? beforeDiff)?.beforePin ? { beforePin: (paired ?? beforeDiff)!.beforePin! } : {}),
+    ...((paired ?? afterDiff)?.afterPin ? { afterPin: (paired ?? afterDiff)!.afterPin! } : {}),
+    ...(primary.motion ? { motion: primary.motion } : {}),
     ...(primary.note ? { note: primary.note } : {}),
     ...(primary.screenshotAspect ? { screenshotAspect: primary.screenshotAspect } : {}),
     reviewerChanges,

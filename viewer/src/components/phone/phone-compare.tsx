@@ -57,7 +57,7 @@ export function PhoneCompare(props: CompareControllerOptions & {
   const stepFromEdge = (event: MouseEvent<HTMLDivElement>) => {
     const start = pressed.current;
     if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) return;
-    if ((event.target as Element).closest(".compare-swipe, .compare-flip-side")) return;
+    if ((event.target as Element).closest(".compare-swipe, .compare-flip-side, .pin-layer, .pin-dialog")) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const at = (event.clientX - bounds.left) / bounds.width;
     const step = at < STEP_EDGE ? previous : at > 1 - STEP_EDGE ? next : undefined;

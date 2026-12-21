@@ -1,0 +1,20 @@
+.compare-swipe { position: relative; }
+.pin-media { position: absolute; inset: 0; }
+.pin-layer { overflow: hidden; position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.pin-layer button, .pin-dialog button, .motion-tools .pin-tick {
+  pointer-events: auto; cursor: pointer; background: #204fb8; color: white;
+  font: 600 12px system-ui; border: 1px solid white; border-radius: 14px; padding: 5px 8px;
+}
+.pin-tools { position: absolute; top: 5px; z-index: 2; display: flex; flex-wrap: wrap; gap: 3px; }
+.pin-tools span { background: white; color: #892121; }
+.pin-layer .pin-place { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; cursor: crosshair; }
+.pin-dot, .motion-tools .pin-tick { position: absolute; transform: translate(-50%, -50%); }
+.pin-timeline { flex: 1; position: relative; min-width: 60px; max-width: 520px; }
+.pin-timeline input { width: 100%; margin: 0; }
+.motion-tools .pin-tick { padding: 1px 5px; }
+.pin-dialog { width: min(360px, 90vw); color: var(--text); background: var(--screen); border: 1px solid var(--border-subtle); border-radius: 16px; }
+.pin-dialog::backdrop { background: #0006; }
+.pin-dialog form { display: grid; gap: 12px; }
+.pin-dialog p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pin-dialog textarea { min-height: 80px; }
+.pin-dialog button { margin-right: 6px; }
