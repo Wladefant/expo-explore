@@ -1,3 +1,4 @@
+import { PinOverlay } from "../pinthread/pin-overlay";
 import { MotionComparePlayer } from "../compare/motion-compare-player";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { ImageOff, ScanSearch } from "lucide-react";
@@ -490,6 +491,9 @@ type StageProps = {
 
 export function CompareStage(props: StageProps) {
   const { diff } = props;
+  const pins = (side: "before" | "after", divider?: number) => (
+    <PinOverlay side={side} target={side === "before" ? diff.beforePin : diff.afterPin} divider={divider} />
+  );
   const before = diff.beforeScreenshot;
   const after = diff.afterScreenshot;
   const [hoverIndex, setHoverIndex] = useState<number>();
@@ -538,6 +542,8 @@ export function CompareStage(props: StageProps) {
           onPositionChange={props.onSwipePosition}
           labels={props.swipeLabels !== "above"}
         />
+        {pins("before", props.swipePosition)}
+        {pins("after", props.swipePosition)}
       </div>
     );
     if (props.swipeLabels !== "above") return swipe;
@@ -584,6 +590,7 @@ export function CompareStage(props: StageProps) {
             ))}
             {props.overlay}
           </button>
+          {pins(showing)}
         </div>
       </figure>
     );
@@ -603,6 +610,7 @@ export function CompareStage(props: StageProps) {
           <div className="compare-frame">
             <CompareImage src={src} alt={`${props.title}, ${showing}`}
               placeholder={placeholderFor(showing, diff.status, diff.captureNotes)} side={showing} onAspect={props.onAspect} />
+            {pins(showing)}
           </div>
         </div>
       </figure>
@@ -645,6 +653,7 @@ export function CompareStage(props: StageProps) {
                   <ScreenshotPlaceholder label={placeholderFor(side, diff.status, diff.captureNotes)} />
                 )}
                 {src ? sideOverlay(side) : null}
+                {src && pins(side)}
               </div>
               {props.labels === "inside" ? (
                 <span className={`compare-side-label compare-side-tag ${side}`}>{label}{note}</span>

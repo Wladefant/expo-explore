@@ -8,9 +8,10 @@ import { createBrowserVite } from "../helpers/browser-vite.mjs";
 const entry = `
 import { createRoot } from "react-dom/client";
 import { MotionComparePlayer } from "/src/components/compare/motion-compare-player.tsx";
-const clip = { id: "tap", src: window.clip, fps: 10 };
+const pin = { screenId: "home", canonicalScreenId: "home", runId: "new", blobSha: "a".repeat(64) };
+const clip = { id: "tap", src: window.clip, fps: 10, pin };
 createRoot(document.getElementById("root")).render(
-  <MotionComparePlayer pair={{before: clip, after: clip}} onFallback={() => document.title = "failed"} />
+  <MotionComparePlayer pair={{before: {...clip, pin: {...pin, runId: "old"}}, after: clip}} onFallback={() => document.title = "failed"} />
 );
 `;
 
@@ -40,10 +41,22 @@ async function exercisePlayer(t, fallback) {
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.on("pageerror", e => t.diagnostic(e.message));
   if (fallback) await page.addInitScript(() => { delete HTMLVideoElement.prototype.requestVideoFrameCallback; });
   // Two seconds of solid blue VP8 at 10 fps.
   const bytes = await readFile(new URL("./motion.webm", import.meta.url));
   await page.addInitScript(src => { window.clip = src; }, "data:video/webm;base64," + bytes.toString("base64"));
+  const pins = [];
+  await page.route("**/api/pins**", route => {
+    const req = route.request();
+    if (req.method() === "GET") return route.fulfill({ json: pins.filter(p => p.runId === new URL(req.url()).searchParams.get("runId")) });
+    const data = req.postDataJSON();
+    const pin = pins.find(p => p.id === data.id) ?? { ...data, id: "thread", messages: [], status: "open" };
+    if (!data.id) pins.push(pin);
+    if (data.body) pin.messages.push({ id: String(pin.messages.length), body: data.body, author: { name: "Reviewer" } });
+    if (data.status) pin.status = data.status;
+    return route.fulfill({ json: pin });
+  });
   await page.goto("http://127.0.0.1:" + vite.httpServer.address().port);
   const videos = page.locator("video");
   const times = () => videos.evaluateAll(nodes => nodes.map(v => v.currentTime));
@@ -53,6 +66,27 @@ async function exercisePlayer(t, fallback) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   assert.deepEqual(await times(), [0.5, 0.5]);
+  const layer = page.getByLabel("Place pin on after");
+  await expect(layer).toBeVisible();
+  const box = await layer.boundingBox();
+  await layer.click({ position: { x: box.width * .75, y: box.height * .5 } });
+  await page.getByLabel("Comment").fill("Check this frame");
+  await page.getByText("Save pin").click();
+  const marker = page.getByLabel("after pin at 500 ms");
+  await expect(marker).toBeVisible();
+  assert.equal(pins[0].frameIndex, 5);
+  assert.ok(Math.abs(pins[0].xNorm - .75) < .01);
+  await page.getByLabel("Next frame").click();
+  await marker.click();
+  assert.deepEqual(await times(), [.5, .5]);
+  await page.getByLabel("Comment").fill("Agreed");
+  await page.getByText("Reply", { exact: true }).click();
+  await marker.click();
+  await expect(page.getByText("Agreed", { exact: false })).toBeVisible();
+  await page.getByText("Resolve", { exact: true }).click();
+  await expect(marker).toHaveCount(0);
+  await page.getByText("Open · 0").click();
+  await expect(marker).toBeVisible();
   await page.getByText("A 0.00").click();
   await page.keyboard.press("ArrowRight");
   assert.deepEqual(await times(), [0.6, 0.6]);

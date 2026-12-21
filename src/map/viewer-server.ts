@@ -1,3 +1,6 @@
+import { newPin, patchPin, targetSchema, type Pin } from "../contracts/pinthread.js";
+import { homedir } from "node:os";
+import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import {
@@ -561,6 +564,58 @@ function createWorkspaceSnapshotReader(catalogPath: string) {
   };
 }
 
+async function handlePins(request: IncomingMessage, response: ServerResponse, url: URL, hosted: boolean) {
+  const directory = process.env.EXPO_EXPLORE_PINS_ROOT ?? resolve(homedir(), ".expo-explore", "pins");
+  const invalid = () => sendJson(response, 400, { error: "Invalid pin request" });
+  try {
+    const { withPins } = await import("../../atlas-service/pinthread-store.mjs");
+    if (request.method === "GET") {
+      const target = targetSchema.safeParse(Object.fromEntries(url.searchParams));
+      if (!target.success) return invalid();
+      return sendJson(response, 200, withPins(directory, store => store.list(target.data)));
+    }
+    if (request.method !== "POST" && request.method !== "PATCH") {
+      return sendJson(response, 405, { error: "Method not allowed" });
+    }
+    if (request.headers["content-type"]?.split(";")[0] !== "application/json") return invalid();
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of request) {
+      size += chunk.length;
+      if (size > 32768) return sendJson(response, 413, { error: "Pin too large" });
+      chunks.push(chunk);
+    }
+    let input: unknown;
+    try { input = JSON.parse(Buffer.concat(chunks).toString()); } catch { return invalid(); }
+    // Access authenticates the viewer, but the session does not assert an individual identity.
+    const role = hosted ? "guest" : "owner";
+    const author = { id: role, name: hosted ? "Reviewer" : "Owner", verified: false };
+    const message = (body: string): Pin["messages"][number] => ({
+      id: randomUUID(), author, role, body, createdAt: Date.now(), editedAt: null, reactions: {},
+    });
+    if (request.method === "POST") {
+      const parsed = newPin.safeParse(input);
+      if (!parsed.success) return invalid();
+      const { body, ...location } = parsed.data;
+      const id = randomUUID();
+      const pin: Pin = { ...location, id, author, role, status: "open", messages: [message(body)] };
+      return sendJson(response, 201, withPins(directory, store => store.save(id, () => pin)));
+    }
+    const parsed = patchPin.safeParse(input);
+    if (!parsed.success) return invalid();
+    const patch = parsed.data;
+    const pin = withPins(directory, store => store.save(patch.id, previous => {
+      if (!previous) return;
+      if ("body" in patch) previous.messages.push(message(patch.body));
+      else previous.status = patch.status;
+      return previous;
+    }));
+    return pin ? sendJson(response, 200, pin) : sendJson(response, 404, { error: "Unknown pin" });
+  } catch {
+    sendJson(response, 503, { error: "Pin storage unavailable" });
+  }
+}
+
 function isTrustedRequest(request: IncomingMessage, pathname: string, publicOrigin?: URL): boolean {
   if (publicOrigin) {
     if (request.headers.host?.toLowerCase() !== publicOrigin.host) return false;
@@ -752,7 +807,7 @@ function createRequestHandler(
         sendJson(response, 403, { ok: false, error: "Untrusted viewer request" }, headOnly);
         return;
       }
-      if (request.method !== "GET" && request.method !== "HEAD") {
+      if (requestUrl.pathname !== "/api/pins" && request.method !== "GET" && request.method !== "HEAD") {
         sendJson(response, 405, { ok: false, error: "Method not allowed" }, headOnly);
         return;
       }
@@ -771,6 +826,8 @@ function createRequestHandler(
         sendJson(response, 401, { ok: false, error: "Viewer session required" }, headOnly);
         return;
       }
+
+      if (path === "/api/pins") return await handlePins(request, response, requestUrl, !!publicOrigin);
 
       const atlas = atlasRoot ?? process.env.EXPO_EXPLORE_ATLAS_ROOT;
       if (atlas && path.startsWith("/api/atlas/")) {

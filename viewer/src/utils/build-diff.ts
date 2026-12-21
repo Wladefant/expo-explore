@@ -1,3 +1,4 @@
+import type { PinTarget } from "../../../src/contracts/pinthread";
 import { pairClips, type MotionClip, type MotionPair } from "../components/compare/motion";
 import type {
   Artifact,
@@ -59,7 +60,7 @@ function isSafeRelativeArtifactPath(path: string | undefined): path is string {
 }
 
 // Clips are optional on older maps. Prefer the selected observation over screen defaults.
-function motionClips(index: MapIndex, build: string, artifacts: Map<string, Artifact>, screenId?: string, observationId?: string, poster?: string) {
+function motionClips(runId: string, canonicalScreenId: string, index: MapIndex, build: string, artifacts: Map<string, Artifact>, screenId?: string, observationId?: string, poster?: string) {
   const observation = observationId ? index.observations.get(observationId) : undefined;
   const variant = observation?.variantId ? index.variants.get(observation.variantId) : undefined;
   const screen = screenId ? index.screens.get(screenId) : undefined;
@@ -82,6 +83,9 @@ function motionClips(index: MapIndex, build: string, artifacts: Map<string, Arti
       return [{
         ...clip,
         src,
+        pin: { runId, canonicalScreenId, screenId: screenId ?? canonicalScreenId,
+          blobSha: artifacts.get(clip.src)?.sha256 ?? "" },
+        reducedSha: artifacts.get(clip.reducedMotionSrc ?? "")?.sha256 ?? "",
         ...(resolvedPoster ? { poster: resolvedPoster } : {}),
         ...(resolvedReduced ? { reducedMotionSrc: resolvedReduced } : {}),
       }];
@@ -90,6 +94,8 @@ function motionClips(index: MapIndex, build: string, artifacts: Map<string, Arti
 }
 
 export type ScreenDiff = {
+  beforePin?: PinTarget;
+  afterPin?: PinTarget;
   status: DiffStatus;
   changeSummary: string;
   /** Optional explanation shown in the existing What changed slot. */
@@ -420,10 +426,16 @@ export function buildDiff(options: {
     };
     const screenshotAspect = recorded ?? recordedAspect(borrowedArtifacts.after) ?? recordedAspect(borrowedArtifacts.before);
     const motion = pairClips(
-      motionClips(baselineIndex, baselineBuild.id, baselineMedia, screen.baselineScreenId, screen.before?.observationId, before),
-      motionClips(index, currentBuild.id, currentMedia, screen.currentScreenId, screen.after?.observationId, after),
+      motionClips(baselineMap.run.id, screen.id, baselineIndex, baselineBuild.id, baselineMedia, screen.baselineScreenId, screen.before?.observationId, before),
+      motionClips(currentMap.run.id, screen.id, index, currentBuild.id, currentMedia, screen.currentScreenId, screen.after?.observationId, after),
     );
+    const oldBlob = beforeImage ?? borrowedArtifacts.before;
+    const newBlob = afterImage ?? borrowedArtifacts.after;
     screens.set(screen.id, {
+      ...(oldBlob ? { beforePin: { screenId: screen.baselineScreenId ?? screen.id,
+        canonicalScreenId: screen.id, runId: baselineMap.run.id, blobSha: oldBlob.sha256 } } : {}),
+      ...(newBlob ? { afterPin: { screenId: screen.currentScreenId ?? screen.id,
+        canonicalScreenId: screen.id, runId: currentMap.run.id, blobSha: newBlob.sha256 } } : {}),
       status: screen.status,
       changeSummary: screen.changeSummary,
       ...(reviewSurface?.note ? { note: reviewSurface.note } : {}),
@@ -456,6 +468,8 @@ export function buildDiff(options: {
     const screenshotAspect = recordedAspect(artifact);
     const reviewSurface = reviewSurfaceFor(review, [screen.id]);
     screens.set(baselineContextScreenId(baselineBuild.id, screen.id), {
+      ...(artifact ? { beforePin: { screenId: screen.id, canonicalScreenId: screen.id,
+        runId: baselineMap.run.id, blobSha: artifact.sha256 } } : {}),
       status: "not-compared", changeSummary: "Captured as navigation context in the previous revision; not compared.",
       ...(reviewSurface?.note ? { note: reviewSurface.note } : {}),
       ...(before ? { beforeScreenshot: before } : {}), ...(screenshotAspect ? { screenshotAspect } : {}), baselineScreenId: screen.id,

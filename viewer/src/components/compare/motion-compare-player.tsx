@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PinOverlay } from "../pinthread/pin-overlay";
 import { modalOpen } from "../../utils/shortcuts";
 import { frameTime, needsSync, type MotionPair } from "./motion";
 import "./motion-compare.css";
@@ -45,6 +46,7 @@ function Transport(props: {
   const { pair, visible, left, right, mode, amount, difference } = props;
   const before = useRef<HTMLVideoElement>(null);
   const after = useRef<HTMLVideoElement>(null);
+  const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const timeline = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLOutputElement>(null);
   const position = useRef(0);
@@ -170,6 +172,23 @@ function Transport(props: {
 
   const split = mode === "Side-by-side";
   const swipe = mode === "Swipe";
+  const overlays = (["before", "after"] as const).map(side => {
+    const clip = pair[side];
+    const isBefore = side === "before";
+    const source = isBefore ? left : right;
+    const target = clip.pin && source !== clip.src
+      ? { ...clip.pin, blobSha: clip.reducedSha ?? "" } : clip.pin;
+    if (!ready || !target || (!split && !swipe && isBefore)) return null;
+    return <PinOverlay key={side} side={side} target={target} divider={swipe ? amount : undefined}
+      video={{ duration, split, fps: clip.fps, timeline: track, seek,
+        pause() {
+          before.current!.pause();
+          after.current!.pause();
+          setPlaying(false);
+          return (isBefore ? before : after).current!.currentTime;
+        },
+      }} />;
+  });
   const common = { muted: true, playsInline: true, preload: "metadata", onLoadedMetadata: metadata, onEmptied: () => setReady(false), onError: props.onFallback };
   return <>
     <div className="motion-stage">
@@ -182,6 +201,7 @@ function Transport(props: {
             opacity: swipe || difference ? 1 : amount / 100 }} />
         {swipe && <input className="motion-divider" type="range" aria-label="Swipe divider" value={amount}
           onChange={event => props.setAmount(event.target.valueAsNumber)} />}
+        {overlays}
       </div>
     </div>
     {mode === "Onion skin" && <div className="motion-tools">
@@ -191,8 +211,10 @@ function Transport(props: {
     </div>}
     <div className="motion-tools">
       <span>Before / After</span>
+      <div className="pin-timeline" ref={setTrack}>
       <input ref={timeline} type="range" aria-label="Timeline" min={0} step="any" max={duration} defaultValue={0}
         disabled={!ready} onChange={event => { setPlaying(false); seek(event.target.valueAsNumber); }} />
+      </div>
       <output ref={clock}>0.000s</output>
     </div>
     <div className="motion-tools">

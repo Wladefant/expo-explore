@@ -97,3 +97,30 @@ Open /?pr=17&screen=Home in Atlas or set EXPO_EXPLORE_ATLAS_ROOT to the trusted 
 ## Edge verification
 
 Run `node verify-live.mjs --loopback` on the origin with a native export and a clip. Run `node verify-live.mjs --access-only` to check anonymous redirects. For the full live check use `node verify-live.mjs` with CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET supplied by a trusted environment and an Access service policy. The script never follows redirects. The origin uses gzip. Brotli can be negotiated at Cloudflare.
+
+## Pinthread reviews on the Node viewer
+
+Keep the entire viewer origin behind Cloudflare Access. Route GET, POST and PATCH
+on `/api/pins` to the same Node viewer as the document, preserving cookies, Host
+and Origin. Disable caching for this route. The viewer checks the session cookie
+and request origin. Its cookie is issued on document load, so never expose the
+origin directly. The standalone nginx publication and embedded reports remain
+read-only.
+
+Mount a persistent named volume at `/pins` on the Node container. Keep `/data`
+and `/atlas-v2` read-only. For a bind mount, grant the container's node user
+write access only to the pin directory. Outside Docker, set
+`EXPO_EXPLORE_PINS_ROOT` to a private per-project directory (default
+`~/.expo-explore/pins`). Back up `threads.sqlite` with SQLite's backup API.
+All authenticated reviewers of this viewer share its threads. Hosted comments
+use an unverified Reviewer identity and local comments use Owner.
+
+In Compare, choose + Pin on either screenshot, then select the point. Click
+a video to pause and comment. Drag the divider by its handle. Use the timeline
+markers to revisit a frame. Clips with declared FPS store a zero-based frame
+index alongside milliseconds. Other clips seek by timestamp. Pinning requires
+a verified artifact with a SHA-256 digest.
+
+`pinthread-sync.mjs` exposes a local Pinthread thread adapter and a GitHub
+issue/PR comment payload builder. Only the latter is intended for export.
+It omits raw IDs, author details, and free text. Neither helper sends requests.

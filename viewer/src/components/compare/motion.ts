@@ -1,4 +1,7 @@
+import type { PinTarget } from "../../../../src/contracts/pinthread";
 export type MotionClip = {
+  pin?: PinTarget;
+  reducedSha?: string;
   id: string;
   src: string;
   poster?: string;
