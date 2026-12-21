@@ -6,9 +6,23 @@
     "order": 10,
     "route": "/",
     "parentIds": [],
-    "aliases": ["loading-screen", "splash", "atlas-013", "atlas-032"],
-    "patterns": ["loading-screen", "splash"],
-    "figmaNodes": ["40000822-7725"]
+    "aliases": [
+      "loading-screen",
+      "splash",
+      "atlas-013",
+      "atlas-032",
+      "app-launch",
+      "app-booted"
+    ],
+    "patterns": [
+      "loading-screen",
+      "splash",
+      "app-launch",
+      "app-booted"
+    ],
+    "figmaNodes": [
+      "40000822-7725"
+    ]
   },
   {
     "id": "welcome",
@@ -16,10 +30,21 @@
     "flow": 1,
     "order": 20,
     "route": "/(public)/welcome",
-    "parentIds": ["launch"],
-    "aliases": ["welcome-screen-1", "atlas-035"],
-    "patterns": ["welcome-screen-1", "welcome"],
-    "figmaNodes": ["123-1374", "40001554-8323"]
+    "parentIds": [
+      "launch"
+    ],
+    "aliases": [
+      "welcome-screen-1",
+      "atlas-035"
+    ],
+    "patterns": [
+      "welcome-screen-1",
+      "welcome"
+    ],
+    "figmaNodes": [
+      "123-1374",
+      "40001554-8323"
+    ]
   },
   {
     "id": "sign-in",
@@ -27,10 +52,25 @@
     "flow": 1,
     "order": 30,
     "route": "/(public)/sign-in",
-    "parentIds": ["welcome"],
-    "aliases": ["sign-in-welcome-back", "login", "signin", "atlas-036"],
-    "patterns": ["sign-in", "sign-in-welcome-back", "signin"],
-    "figmaNodes": ["68-2275"]
+    "parentIds": [
+      "welcome"
+    ],
+    "aliases": [
+      "sign-in-welcome-back",
+      "login",
+      "signin",
+      "atlas-036",
+      "auth-login"
+    ],
+    "patterns": [
+      "sign-in",
+      "sign-in-welcome-back",
+      "signin",
+      "auth-login"
+    ],
+    "figmaNodes": [
+      "68-2275"
+    ]
   },
   {
     "id": "revyl-auth",
@@ -38,9 +78,13 @@
     "route": "/revyl-auth",
     "flow": 1,
     "order": 35,
-    "parentIds": ["sign-in"],
+    "parentIds": [
+      "sign-in"
+    ],
     "aliases": [],
-    "patterns": ["revyl-auth"]
+    "patterns": [
+      "revyl-auth"
+    ]
   },
   {
     "id": "forgot-password",
@@ -48,9 +92,22 @@
     "flow": 1,
     "order": 40,
     "route": "/(public)/forgot-password",
-    "parentIds": ["sign-in"],
-    "aliases": ["password-reset"],
-    "patterns": ["forgot-password", "password-reset"]
+    "parentIds": [
+      "sign-in"
+    ],
+    "aliases": [
+      "password-reset",
+      "reset-password-screen",
+      "reset-validation",
+      "reset-email-focus"
+    ],
+    "patterns": [
+      "forgot-password",
+      "password-reset",
+      "reset-password",
+      "reset-validation",
+      "reset-email"
+    ]
   },
   {
     "id": "sign-up",
@@ -58,10 +115,21 @@
     "flow": 1,
     "order": 50,
     "route": "/(public)/sign-up",
-    "parentIds": ["welcome"],
-    "aliases": ["sign-up-email-step", "signup"],
-    "patterns": ["sign-up", "sign-up-email-step", "signup"],
-    "figmaNodes": ["67-1293"]
+    "parentIds": [
+      "welcome"
+    ],
+    "aliases": [
+      "sign-up-email-step",
+      "signup"
+    ],
+    "patterns": [
+      "sign-up",
+      "sign-up-email-step",
+      "signup"
+    ],
+    "figmaNodes": [
+      "67-1293"
+    ]
   },
   {
     "id": "sign-up-password",
@@ -69,14 +137,32 @@
     "flow": 1,
     "order": 60,
     "route": "/(public)/sign-up",
-    "parentIds": ["sign-up"],
-    "aliases": ["sign-up-password-step", "signup-password"],
+    "parentIds": [
+      "sign-up"
+    ],
+    "aliases": [
+      "sign-up-password-step",
+      "signup-password",
+      "password-entered",
+      "password-focus-bounds",
+      "password-field-tap",
+      "password-visibility-toggle",
+      "password-focus-left",
+      "password-element-click"
+    ],
     "patterns": [
       "sign-up-password",
       "sign-up-password-step",
-      "signup-password"
+      "signup-password",
+      "password-entered",
+      "password-focus",
+      "password-field",
+      "password-visibility",
+      "password-element"
     ],
-    "figmaNodes": ["67-1269"]
+    "figmaNodes": [
+      "67-1269"
+    ]
   },
   {
     "id": "onboarding",
@@ -84,9 +170,13 @@
     "flow": 1,
     "order": 70,
     "route": "/(parent)/onboarding",
-    "parentIds": ["sign-up-password"],
+    "parentIds": [
+      "sign-up-password"
+    ],
     "aliases": [],
-    "patterns": ["onboarding"],
+    "patterns": [
+      "onboarding"
+    ],
     "figmaNodes": [
       "40002625-12933",
       "40002627-13092",
@@ -100,10 +190,21 @@
     "flow": 1,
     "order": 80,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding"],
-    "aliases": ["preset-step", "day0-preset"],
-    "patterns": ["onboarding-preset", "preset-step", "day0-preset"],
-    "figmaNodes": ["67-1323"]
+    "parentIds": [
+      "onboarding"
+    ],
+    "aliases": [
+      "preset-step",
+      "day0-preset"
+    ],
+    "patterns": [
+      "onboarding-preset",
+      "preset-step",
+      "day0-preset"
+    ],
+    "figmaNodes": [
+      "67-1323"
+    ]
   },
   {
     "id": "onboarding-name",
@@ -111,10 +212,19 @@
     "flow": 1,
     "order": 90,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-preset"],
-    "aliases": ["step-name"],
-    "patterns": ["onboarding-name", "step-name"],
-    "figmaNodes": ["67-1638"]
+    "parentIds": [
+      "onboarding-preset"
+    ],
+    "aliases": [
+      "step-name"
+    ],
+    "patterns": [
+      "onboarding-name",
+      "step-name"
+    ],
+    "figmaNodes": [
+      "67-1638"
+    ]
   },
   {
     "id": "onboarding-age",
@@ -122,10 +232,22 @@
     "flow": 1,
     "order": 100,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-name"],
-    "aliases": ["step-age", "how-it-works"],
-    "patterns": ["onboarding-age", "step-age", "how-it-works"],
-    "figmaNodes": ["40002733-12675", "67-1669"]
+    "parentIds": [
+      "onboarding-name"
+    ],
+    "aliases": [
+      "step-age",
+      "how-it-works"
+    ],
+    "patterns": [
+      "onboarding-age",
+      "step-age",
+      "how-it-works"
+    ],
+    "figmaNodes": [
+      "40002733-12675",
+      "67-1669"
+    ]
   },
   {
     "id": "onboarding-avatar",
@@ -133,10 +255,19 @@
     "flow": 1,
     "order": 110,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-age"],
-    "aliases": ["step-character"],
-    "patterns": ["onboarding-avatar", "step-character"],
-    "figmaNodes": ["67-1702"]
+    "parentIds": [
+      "onboarding-age"
+    ],
+    "aliases": [
+      "step-character"
+    ],
+    "patterns": [
+      "onboarding-avatar",
+      "step-character"
+    ],
+    "figmaNodes": [
+      "67-1702"
+    ]
   },
   {
     "id": "onboarding-interests",
@@ -144,12 +275,26 @@
     "flow": 1,
     "order": 120,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-avatar"],
-    "aliases": ["step-confirmation", "custom-interest"],
+    "parentIds": [
+      "onboarding-avatar"
+    ],
+    "aliases": [
+      "step-confirmation",
+      "custom-interest",
+      "custom-375x667-before",
+      "custom-375x667-after",
+      "custom-390x844-before",
+      "custom-390x844-after",
+      "custom-430x932-before",
+      "custom-430x932-after"
+    ],
     "patterns": [
       "onboarding-interests",
       "step-confirmation",
-      "custom-interest"
+      "custom-interest",
+      "custom-375x667",
+      "custom-390x844",
+      "custom-430x932"
     ],
     "figmaNodes": [
       "40001357-7704",
@@ -171,12 +316,26 @@
     "flow": 1,
     "order": 130,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-interests"],
-    "aliases": ["custom-growth-area", "support-areas-step"],
+    "parentIds": [
+      "onboarding-interests"
+    ],
+    "aliases": [
+      "custom-growth-area",
+      "support-areas-step",
+      "growth-375x667-before",
+      "growth-375x667-after",
+      "growth-390x844-before",
+      "growth-390x844-after",
+      "growth-430x932-before",
+      "growth-430x932-after"
+    ],
     "patterns": [
       "onboarding-support",
       "custom-growth-area",
-      "support-areas-step"
+      "support-areas-step",
+      "growth-375x667",
+      "growth-390x844",
+      "growth-430x932"
     ],
     "figmaNodes": [
       "40001841-9304",
@@ -195,10 +354,19 @@
     "flow": 1,
     "order": 140,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-support"],
-    "aliases": ["chat-style-step"],
-    "patterns": ["onboarding-style", "chat-style-step"],
-    "figmaNodes": ["68-2064"]
+    "parentIds": [
+      "onboarding-support"
+    ],
+    "aliases": [
+      "chat-style-step"
+    ],
+    "patterns": [
+      "onboarding-style",
+      "chat-style-step"
+    ],
+    "figmaNodes": [
+      "68-2064"
+    ]
   },
   {
     "id": "onboarding-quiet-hours",
@@ -206,10 +374,19 @@
     "flow": 1,
     "order": 150,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-style"],
-    "aliases": ["quiet-hours-step"],
-    "patterns": ["onboarding-quiet-hours", "quiet-hours-step"],
-    "figmaNodes": ["40001943-11889"]
+    "parentIds": [
+      "onboarding-style"
+    ],
+    "aliases": [
+      "quiet-hours-step"
+    ],
+    "patterns": [
+      "onboarding-quiet-hours",
+      "quiet-hours-step"
+    ],
+    "figmaNodes": [
+      "40001943-11889"
+    ]
   },
   {
     "id": "onboarding-emergency-contact",
@@ -217,10 +394,19 @@
     "flow": 1,
     "order": 160,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-quiet-hours"],
-    "aliases": ["emergency-contact-step"],
-    "patterns": ["onboarding-emergency-contact", "emergency-contact-step"],
-    "figmaNodes": ["40001943-11914"]
+    "parentIds": [
+      "onboarding-quiet-hours"
+    ],
+    "aliases": [
+      "emergency-contact-step"
+    ],
+    "patterns": [
+      "onboarding-emergency-contact",
+      "emergency-contact-step"
+    ],
+    "figmaNodes": [
+      "40001943-11914"
+    ]
   },
   {
     "id": "onboarding-pin",
@@ -228,10 +414,20 @@
     "flow": 1,
     "order": 170,
     "route": "/(parent)/onboarding",
-    "parentIds": ["onboarding-emergency-contact"],
-    "aliases": ["pin-code-step"],
-    "patterns": ["onboarding-pin", "pin-code-step"],
-    "figmaNodes": ["129-1933", "68-2100"]
+    "parentIds": [
+      "onboarding-emergency-contact"
+    ],
+    "aliases": [
+      "pin-code-step"
+    ],
+    "patterns": [
+      "onboarding-pin",
+      "pin-code-step"
+    ],
+    "figmaNodes": [
+      "129-1933",
+      "68-2100"
+    ]
   },
   {
     "id": "extended-onboarding",
@@ -239,7 +435,9 @@
     "flow": 1,
     "order": 180,
     "route": "/(parent)/extended-onboarding",
-    "parentIds": ["onboarding-pin"],
+    "parentIds": [
+      "onboarding-pin"
+    ],
     "aliases": [
       "development-domains",
       "skills-rating",
@@ -255,7 +453,8 @@
       "extended-onboarding",
       "development-domains",
       "skills-rating",
-      "category-detail"
+      "category-detail",
+      "fit-wizard"
     ],
     "figmaNodes": [
       "195-12001",
@@ -282,10 +481,19 @@
     "flow": 1,
     "order": 190,
     "route": "/(parent)/final-onboarding",
-    "parentIds": ["extended-onboarding"],
-    "aliases": ["final-screen"],
-    "patterns": ["final-onboarding", "final-screen"],
-    "figmaNodes": ["68-2121"]
+    "parentIds": [
+      "extended-onboarding"
+    ],
+    "aliases": [
+      "final-screen"
+    ],
+    "patterns": [
+      "final-onboarding",
+      "final-screen"
+    ],
+    "figmaNodes": [
+      "68-2121"
+    ]
   },
   {
     "id": "profile-chooser",
@@ -293,9 +501,13 @@
     "flow": 1,
     "order": 200,
     "route": "/(child)/profile-chooser",
-    "parentIds": ["final-onboarding"],
+    "parentIds": [
+      "final-onboarding"
+    ],
     "aliases": [],
-    "patterns": ["profile-chooser"]
+    "patterns": [
+      "profile-chooser"
+    ]
   },
   {
     "id": "child-home",
@@ -303,7 +515,9 @@
     "flow": 2,
     "order": 210,
     "route": "/(child)/(tabs)/home",
-    "parentIds": ["profile-chooser"],
+    "parentIds": [
+      "profile-chooser"
+    ],
     "aliases": [
       "home",
       "demo-home",
@@ -333,7 +547,10 @@
       "atlas-017",
       "atlas-018",
       "atlas-019",
-      "atlas-025"
+      "atlas-025",
+      "home-mic-tap-result",
+      "todays-goal-card-iphone13",
+      "child-mode-entry"
     ],
     "patterns": [
       "child-home",
@@ -357,7 +574,10 @@
       "returned-to-home",
       "back-home",
       "home",
-      "more-for-today"
+      "more-for-today",
+      "home-mic",
+      "todays-goal-card",
+      "child-mode-entry"
     ],
     "figmaNodes": [
       "40002949-14663",
@@ -379,10 +599,33 @@
     "flow": 2,
     "order": 220,
     "route": "/(child)/menu",
-    "parentIds": ["child-home"],
-    "aliases": ["menu", "open-sidebar", "child-profile-menu", "atlas-034"],
-    "patterns": ["child-menu", "open-sidebar", "menu", "child-profile-menu"],
-    "figmaNodes": ["40002491-12601", "40002604-12470"]
+    "parentIds": [
+      "child-home"
+    ],
+    "aliases": [
+      "menu",
+      "open-sidebar",
+      "child-profile-menu",
+      "atlas-034",
+      "side-menu",
+      "drawer-open",
+      "drawer-settled-native"
+    ],
+    "patterns": [
+      "child-menu",
+      "open-sidebar",
+      "menu",
+      "child-profile-menu",
+      "side-menu",
+      "drawer-open",
+      "drawer-settled",
+      "drawer-german",
+      "drawer-after"
+    ],
+    "figmaNodes": [
+      "40002491-12601",
+      "40002604-12470"
+    ]
   },
   {
     "id": "mood-picker",
@@ -390,7 +633,9 @@
     "flow": 2,
     "order": 230,
     "route": "/(child)/(tabs)/home",
-    "parentIds": ["child-home"],
+    "parentIds": [
+      "child-home"
+    ],
     "aliases": [
       "mood",
       "atlas-001",
@@ -402,8 +647,12 @@
       "atlas-023",
       "atlas-024"
     ],
-    "patterns": ["mood-picker"],
-    "figmaNodes": ["306-5095"]
+    "patterns": [
+      "mood-picker"
+    ],
+    "figmaNodes": [
+      "306-5095"
+    ]
   },
   {
     "id": "child-chats",
@@ -411,7 +660,9 @@
     "flow": 2,
     "order": 240,
     "route": "/(child)/(tabs)/chats-history",
-    "parentIds": ["child-home"],
+    "parentIds": [
+      "child-home"
+    ],
     "aliases": [
       "chats",
       "chats-list",
@@ -434,7 +685,12 @@
       "chats",
       "history-view"
     ],
-    "figmaNodes": ["40001844-8872", "40001844-9001", "40001844-9213", "80-1381"]
+    "figmaNodes": [
+      "40001844-8872",
+      "40001844-9001",
+      "40001844-9213",
+      "80-1381"
+    ]
   },
   {
     "id": "child-chat",
@@ -442,7 +698,10 @@
     "flow": 2,
     "order": 250,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chats", "child-home"],
+    "parentIds": [
+      "child-chats",
+      "child-home"
+    ],
     "aliases": [
       "chat",
       "conversation",
@@ -476,7 +735,48 @@
       "inline-chat",
       "generate-image-conversation",
       "ai-reply",
-      "reply-finished"
+      "reply-finished",
+      "idle-composer",
+      "draft-typed",
+      "draft-entered",
+      "draft-keyboard",
+      "draft-keyboard-dismissed",
+      "german-draft",
+      "german-bubble",
+      "text-composer",
+      "text-input-composer",
+      "text-turn",
+      "long-thread-top",
+      "long-thread-scrolled-up",
+      "long-prompt-composer",
+      "long-prompt-sent-reply",
+      "long-german-input",
+      "long-german-sent",
+      "reply",
+      "reply-and-tts",
+      "reply-within60",
+      "turn1-reply",
+      "turn2-math-reply",
+      "typed-turn1",
+      "typed-turn2-long",
+      "response-complete",
+      "streaming",
+      "streaming-started",
+      "streaming-current",
+      "synthetic-thinking",
+      "synthetic-thinking-after-send",
+      "kb-reopened",
+      "kb-closed",
+      "returned-composer-native",
+      "empty-composer",
+      "tall-glyphs-composer-native",
+      "how-t1",
+      "how-t3",
+      "how-t6",
+      "how-t10",
+      "talk-to-lolo",
+      "child-stream-dot",
+      "child-settled-actions"
     ],
     "patterns": [
       "child-chat",
@@ -504,7 +804,39 @@
       "inline-chat",
       "generate-image-conversation",
       "ai-reply",
-      "reply-finished"
+      "reply-finished",
+      "idle-composer",
+      "draft-typed",
+      "draft-entered",
+      "draft-keyboard",
+      "german-draft",
+      "german-bubble",
+      "text-composer",
+      "text-input-composer",
+      "text-turn",
+      "text-control",
+      "long-thread",
+      "long-prompt",
+      "long-german",
+      "reply-and-tts",
+      "reply-within",
+      "turn1-reply",
+      "turn2-math",
+      "typed-turn",
+      "response-complete",
+      "german-response",
+      "streaming",
+      "synthetic-thinking",
+      "synthetic-thread",
+      "kb-reopened",
+      "kb-closed",
+      "input-edges",
+      "returned-composer",
+      "empty-composer",
+      "tall-glyphs-composer",
+      "talk-to-lolo",
+      "child-stream-dot",
+      "child-settled-actions"
     ],
     "figmaNodes": [
       "40000322-6620",
@@ -530,7 +862,9 @@
     "flow": 2,
     "order": 260,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chat"],
+    "parentIds": [
+      "child-chat"
+    ],
     "aliases": [
       "attachments",
       "option-1",
@@ -540,7 +874,12 @@
       "2-different-file-types",
       "uploaded-images"
     ],
-    "patterns": ["chat-attachments", "option-1", "option-2", "uploaded-images"],
+    "patterns": [
+      "chat-attachments",
+      "option-1",
+      "option-2",
+      "uploaded-images"
+    ],
     "figmaNodes": [
       "40001454-7522",
       "40001455-7648",
@@ -556,10 +895,19 @@
     "flow": 2,
     "order": 270,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chat"],
-    "aliases": ["transcript"],
-    "patterns": ["chat-transcript"],
-    "figmaNodes": ["40001909-10058", "40001975-11175"]
+    "parentIds": [
+      "child-chat"
+    ],
+    "aliases": [
+      "transcript"
+    ],
+    "patterns": [
+      "chat-transcript"
+    ],
+    "figmaNodes": [
+      "40001909-10058",
+      "40001975-11175"
+    ]
   },
   {
     "id": "ai-disclosure",
@@ -567,10 +915,26 @@
     "flow": 2,
     "order": 280,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chat"],
-    "aliases": ["al-disclosure"],
-    "patterns": ["ai-disclosure", "al-disclosure"],
-    "figmaNodes": ["40002627-13331", "40002718-15097", "40002718-15171"]
+    "parentIds": [
+      "child-chat"
+    ],
+    "aliases": [
+      "al-disclosure",
+      "ai-badge-dismissed",
+      "ai-notice-visible",
+      "ai-notice-dismissed"
+    ],
+    "patterns": [
+      "ai-disclosure",
+      "al-disclosure",
+      "ai-badge",
+      "ai-notice"
+    ],
+    "figmaNodes": [
+      "40002627-13331",
+      "40002718-15097",
+      "40002718-15171"
+    ]
   },
   {
     "id": "report-sheet",
@@ -578,9 +942,18 @@
     "flow": 2,
     "order": 290,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chat"],
-    "aliases": ["report-message", "report-dialog"],
-    "patterns": ["report-sheet", "report-message", "report-dialog"]
+    "parentIds": [
+      "child-chat"
+    ],
+    "aliases": [
+      "report-message",
+      "report-dialog"
+    ],
+    "patterns": [
+      "report-sheet",
+      "report-message",
+      "report-dialog"
+    ]
   },
   {
     "id": "chat-listen",
@@ -588,13 +961,21 @@
     "flow": 2,
     "order": 300,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chat"],
+    "parentIds": [
+      "child-chat"
+    ],
     "aliases": [
       "listen",
       "radial-waveform",
       "read-aloud",
       "listen-speaking",
-      "tts-readaloud"
+      "tts-readaloud",
+      "tts-playing",
+      "tts-playing-before-bg",
+      "tts-replay-after-fg",
+      "tts-retry-after-fg",
+      "tts-after-url-audio",
+      "fresh-reply-listen"
     ],
     "patterns": [
       "chat-listen",
@@ -602,7 +983,12 @@
       "radial-waveform",
       "read-aloud",
       "listen-speaking",
-      "tts-readaloud"
+      "tts-readaloud",
+      "tts-playing",
+      "tts-replay",
+      "tts-retry",
+      "tts-after",
+      "fresh-reply-listen"
     ]
   },
   {
@@ -611,7 +997,10 @@
     "flow": 2,
     "order": 310,
     "route": "/(child)/voice-mode",
-    "parentIds": ["child-home", "child-chat"],
+    "parentIds": [
+      "child-home",
+      "child-chat"
+    ],
     "aliases": [
       "voice",
       "voice-heylolo",
@@ -624,7 +1013,16 @@
       "09a-voice",
       "09b-voice",
       "voice-session",
-      "live-voice"
+      "live-voice",
+      "mic-no-halo-settled",
+      "mic-on",
+      "mic-off",
+      "mic-activation",
+      "stt-25s-recording",
+      "recording",
+      "recording-immediate",
+      "recording-stop",
+      "parent-voice-ring-clearance"
     ],
     "patterns": [
       "voice-mode",
@@ -637,7 +1035,19 @@
       "live-mode",
       "voice-session",
       "voice",
-      "live-voice"
+      "live-voice",
+      "mic-no-halo",
+      "mic-on",
+      "mic-off",
+      "mic-activation",
+      "stt-25s",
+      "stt-fine-grained",
+      "stt-attempt",
+      "spoken-input",
+      "recording-immediate",
+      "recording-stop",
+      "german-recording",
+      "parent-voice-ring"
     ],
     "figmaNodes": [
       "40000301-5851",
@@ -677,9 +1087,13 @@
     "route": "/voice-lab",
     "flow": 2,
     "order": 315,
-    "parentIds": ["voice-mode"],
+    "parentIds": [
+      "voice-mode"
+    ],
     "aliases": [],
-    "patterns": ["voice-lab"]
+    "patterns": [
+      "voice-lab"
+    ]
   },
   {
     "id": "voice-limit",
@@ -687,10 +1101,20 @@
     "flow": 2,
     "order": 320,
     "route": "/(child)/conversation",
-    "parentIds": ["voice-mode"],
-    "aliases": ["voice-limit-reached"],
-    "patterns": ["voice-limit", "voice-limit-reached"],
-    "figmaNodes": ["40002628-13578", "40002718-16780"]
+    "parentIds": [
+      "voice-mode"
+    ],
+    "aliases": [
+      "voice-limit-reached"
+    ],
+    "patterns": [
+      "voice-limit",
+      "voice-limit-reached"
+    ],
+    "figmaNodes": [
+      "40002628-13578",
+      "40002718-16780"
+    ]
   },
   {
     "id": "quiz",
@@ -698,7 +1122,9 @@
     "flow": 2,
     "order": 330,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chat"],
+    "parentIds": [
+      "child-chat"
+    ],
     "aliases": [
       "public-quiz",
       "solar-system-quiz",
@@ -706,10 +1132,22 @@
       "atlas-009",
       "atlas-010",
       "atlas-011",
-      "atlas-015"
+      "atlas-015",
+      "build-quizzes",
+      "build-quizzes-screen"
     ],
-    "patterns": ["quiz", "public-quiz", "solar-system-quiz", "existing-quiz"],
-    "figmaNodes": ["40002718-15661", "40002718-15484", "40002718-15566"]
+    "patterns": [
+      "quiz",
+      "public-quiz",
+      "solar-system-quiz",
+      "existing-quiz",
+      "build-quizzes"
+    ],
+    "figmaNodes": [
+      "40002718-15661",
+      "40002718-15484",
+      "40002718-15566"
+    ]
   },
   {
     "id": "quiz-result",
@@ -717,10 +1155,20 @@
     "flow": 2,
     "order": 340,
     "route": "/(child)/conversation",
-    "parentIds": ["child-chat", "quiz"],
-    "aliases": ["public-quiz-result"],
-    "patterns": ["quiz-result", "public-quiz-result"],
-    "figmaNodes": ["40002718-15631"]
+    "parentIds": [
+      "child-chat",
+      "quiz"
+    ],
+    "aliases": [
+      "public-quiz-result"
+    ],
+    "patterns": [
+      "quiz-result",
+      "public-quiz-result"
+    ],
+    "figmaNodes": [
+      "40002718-15631"
+    ]
   },
   {
     "id": "quiz-share-review",
@@ -728,10 +1176,20 @@
     "flow": 2,
     "order": 350,
     "route": "/(child)/quiz-share-review",
-    "parentIds": ["child-chat", "quiz"],
-    "aliases": ["whatsapp"],
-    "patterns": ["quiz-share-review"],
-    "figmaNodes": ["40002718-15596", "40002718-15618"]
+    "parentIds": [
+      "child-chat",
+      "quiz"
+    ],
+    "aliases": [
+      "whatsapp"
+    ],
+    "patterns": [
+      "quiz-share-review"
+    ],
+    "figmaNodes": [
+      "40002718-15596",
+      "40002718-15618"
+    ]
   },
   {
     "id": "lookup",
@@ -739,9 +1197,13 @@
     "flow": 2,
     "order": 360,
     "route": "/(child)/lookup",
-    "parentIds": ["child-chat"],
+    "parentIds": [
+      "child-chat"
+    ],
     "aliases": [],
-    "patterns": ["lookup"],
+    "patterns": [
+      "lookup"
+    ],
     "figmaNodes": [
       "40002537-12419",
       "40002537-13372",
@@ -756,10 +1218,18 @@
     "flow": 2,
     "order": 370,
     "route": "/(child)/friends",
-    "parentIds": ["child-home"],
-    "aliases": ["manage-friends"],
-    "patterns": ["manage-friends"],
-    "figmaNodes": ["40000297-5750"]
+    "parentIds": [
+      "child-home"
+    ],
+    "aliases": [
+      "manage-friends"
+    ],
+    "patterns": [
+      "manage-friends"
+    ],
+    "figmaNodes": [
+      "40000297-5750"
+    ]
   },
   {
     "id": "add-friend",
@@ -767,10 +1237,16 @@
     "flow": 2,
     "order": 380,
     "route": "/(child)/add-friend",
-    "parentIds": ["friends"],
+    "parentIds": [
+      "friends"
+    ],
     "aliases": [],
-    "patterns": ["add-friend"],
-    "figmaNodes": ["68-4325"]
+    "patterns": [
+      "add-friend"
+    ],
+    "figmaNodes": [
+      "68-4325"
+    ]
   },
   {
     "id": "waiting-approval",
@@ -778,10 +1254,16 @@
     "flow": 2,
     "order": 390,
     "route": "/(child)/waiting-approval",
-    "parentIds": ["friends"],
+    "parentIds": [
+      "friends"
+    ],
     "aliases": [],
-    "patterns": ["waiting-approval"],
-    "figmaNodes": ["40000211-6325"]
+    "patterns": [
+      "waiting-approval"
+    ],
+    "figmaNodes": [
+      "40000211-6325"
+    ]
   },
   {
     "id": "friend-deleted",
@@ -789,9 +1271,13 @@
     "flow": 2,
     "order": 400,
     "route": "/(child)/friend-deleted",
-    "parentIds": ["friends"],
+    "parentIds": [
+      "friends"
+    ],
     "aliases": [],
-    "patterns": ["friend-deleted"]
+    "patterns": [
+      "friend-deleted"
+    ]
   },
   {
     "id": "chats-friends",
@@ -799,9 +1285,16 @@
     "flow": 2,
     "order": 410,
     "route": "/(child)/chats-friends",
-    "parentIds": ["friends"],
-    "aliases": ["chat-with-friends"],
-    "patterns": ["chats-friends", "chat-with-friends"],
+    "parentIds": [
+      "friends"
+    ],
+    "aliases": [
+      "chat-with-friends"
+    ],
+    "patterns": [
+      "chats-friends",
+      "chat-with-friends"
+    ],
     "figmaNodes": [
       "40000211-6639",
       "40001426-7646",
@@ -817,10 +1310,21 @@
     "flow": 2,
     "order": 420,
     "route": "/(child)/chat-with-friend",
-    "parentIds": ["chats-friends"],
-    "aliases": ["chatting-friend", "friend-chat"],
-    "patterns": ["chat-with-friend", "chatting-friend", "friend-chat"],
-    "figmaNodes": ["68-4165"]
+    "parentIds": [
+      "chats-friends"
+    ],
+    "aliases": [
+      "chatting-friend",
+      "friend-chat"
+    ],
+    "patterns": [
+      "chat-with-friend",
+      "chatting-friend",
+      "friend-chat"
+    ],
+    "figmaNodes": [
+      "68-4165"
+    ]
   },
   {
     "id": "share-approval",
@@ -828,9 +1332,13 @@
     "flow": 2,
     "order": 430,
     "route": "/(child)/share-approval",
-    "parentIds": ["friends"],
+    "parentIds": [
+      "friends"
+    ],
     "aliases": [],
-    "patterns": ["share-approval"]
+    "patterns": [
+      "share-approval"
+    ]
   },
   {
     "id": "stop-sharing",
@@ -838,9 +1346,13 @@
     "flow": 2,
     "order": 440,
     "route": "/(child)/stop-sharing",
-    "parentIds": ["friends"],
+    "parentIds": [
+      "friends"
+    ],
     "aliases": [],
-    "patterns": ["stop-sharing"]
+    "patterns": [
+      "stop-sharing"
+    ]
   },
   {
     "id": "stories",
@@ -848,7 +1360,10 @@
     "flow": 3,
     "order": 450,
     "route": "/(child)/story-mode",
-    "parentIds": ["child-home", "child-chat"],
+    "parentIds": [
+      "child-home",
+      "child-chat"
+    ],
     "aliases": [
       "story-mode",
       "story",
@@ -896,8 +1411,16 @@
     "flow": 3,
     "order": 460,
     "route": "/(child)/story/[storyId]",
-    "parentIds": ["stories", "my-stories"],
-    "aliases": ["story-player", "story-reading", "story-playing", "story-text"],
+    "parentIds": [
+      "stories",
+      "my-stories"
+    ],
+    "aliases": [
+      "story-player",
+      "story-reading",
+      "story-playing",
+      "story-text"
+    ],
     "patterns": [
       "story-reader",
       "story-player",
@@ -905,7 +1428,9 @@
       "story-playing",
       "story-text"
     ],
-    "figmaNodes": ["40001975-11133"]
+    "figmaNodes": [
+      "40001975-11133"
+    ]
   },
   {
     "id": "my-stories",
@@ -913,9 +1438,17 @@
     "flow": 3,
     "order": 470,
     "route": "/(child)/my-stories",
-    "parentIds": ["stories", "collections"],
-    "aliases": ["story-library"],
-    "patterns": ["my-stories", "story-library"]
+    "parentIds": [
+      "stories",
+      "collections"
+    ],
+    "aliases": [
+      "story-library"
+    ],
+    "patterns": [
+      "my-stories",
+      "story-library"
+    ]
   },
   {
     "id": "melody-maker",
@@ -923,10 +1456,24 @@
     "flow": 3,
     "order": 480,
     "route": "/(child)/melody-maker",
-    "parentIds": ["child-home", "child-chat"],
-    "aliases": ["melody"],
-    "patterns": ["melody-maker", "melody"],
-    "figmaNodes": ["40002511-14015"]
+    "parentIds": [
+      "child-home",
+      "child-chat"
+    ],
+    "aliases": [
+      "melody",
+      "melodies",
+      "melodies-scrolled-blur",
+      "melodies-after-bg"
+    ],
+    "patterns": [
+      "melody-maker",
+      "melody",
+      "melodies"
+    ],
+    "figmaNodes": [
+      "40002511-14015"
+    ]
   },
   {
     "id": "melody-describe",
@@ -934,7 +1481,9 @@
     "flow": 3,
     "order": 490,
     "route": "/(child)/melody-maker/describe",
-    "parentIds": ["melody-maker"],
+    "parentIds": [
+      "melody-maker"
+    ],
     "aliases": [
       "describe-a-song",
       "melody-maker-create",
@@ -962,10 +1511,22 @@
     "flow": 3,
     "order": 500,
     "route": "/(child)/melody-maker/record",
-    "parentIds": ["melody-maker"],
-    "aliases": ["melody-maker-recording", "record-own"],
-    "patterns": ["melody-record", "melody-maker-recording", "record-own"],
-    "figmaNodes": ["40002501-11884", "40002512-12245"]
+    "parentIds": [
+      "melody-maker"
+    ],
+    "aliases": [
+      "melody-maker-recording",
+      "record-own"
+    ],
+    "patterns": [
+      "melody-record",
+      "melody-maker-recording",
+      "record-own"
+    ],
+    "figmaNodes": [
+      "40002501-11884",
+      "40002512-12245"
+    ]
   },
   {
     "id": "melody-player",
@@ -973,19 +1534,31 @@
     "flow": 3,
     "order": 510,
     "route": "/(child)/melody-maker/[melodyId]",
-    "parentIds": ["melody-maker", "melody-library"],
+    "parentIds": [
+      "melody-maker",
+      "melody-library"
+    ],
     "aliases": [
       "melody-playing",
       "melody-maker-player",
       "melody-maker-loading",
-      "melody-maker-options"
+      "melody-maker-options",
+      "lyrics-open",
+      "lyrics-closed",
+      "lyrics-mom-end",
+      "lyrics-mom-scrolled-end",
+      "lyrics-available-but-closed"
     ],
     "patterns": [
       "melody-player",
       "melody-playing",
       "melody-maker-player",
       "melody-maker-loading",
-      "melody-maker-options"
+      "melody-maker-options",
+      "lyrics-open",
+      "lyrics-closed",
+      "lyrics-mom",
+      "lyrics-available"
     ],
     "figmaNodes": [
       "40002504-11818",
@@ -1000,8 +1573,13 @@
     "flow": 3,
     "order": 520,
     "route": "/(child)/melody-maker/cover/[melodyId]",
-    "parentIds": ["melody-player"],
-    "aliases": ["melody-maker-album-art", "melody-maker-create-album-art"],
+    "parentIds": [
+      "melody-player"
+    ],
+    "aliases": [
+      "melody-maker-album-art",
+      "melody-maker-create-album-art"
+    ],
     "patterns": [
       "melody-cover",
       "melody-maker-album-art",
@@ -1020,10 +1598,25 @@
     "flow": 3,
     "order": 530,
     "route": "/(child)/melody-maker/library",
-    "parentIds": ["melody-maker", "collections"],
-    "aliases": ["my-melodies"],
-    "patterns": ["melody-library", "my-melodies"],
-    "figmaNodes": ["40002506-12146", "40002519-12204"]
+    "parentIds": [
+      "melody-maker",
+      "collections"
+    ],
+    "aliases": [
+      "my-melodies",
+      "meine-melodien",
+      "player-back-to-my-melodies"
+    ],
+    "patterns": [
+      "melody-library",
+      "my-melodies",
+      "meine-melodien",
+      "player-back-to-my-melodies"
+    ],
+    "figmaNodes": [
+      "40002506-12146",
+      "40002519-12204"
+    ]
   },
   {
     "id": "build-games",
@@ -1031,14 +1624,18 @@
     "flow": 3,
     "order": 540,
     "route": "/(child)/game/new",
-    "parentIds": ["child-home", "child-chat"],
+    "parentIds": [
+      "child-home",
+      "child-chat"
+    ],
     "aliases": [
       "build-game",
       "game-mode",
       "game-builder",
       "game-new",
       "game",
-      "games"
+      "games",
+      "snake"
     ],
     "patterns": [
       "build-games",
@@ -1047,7 +1644,8 @@
       "game-builder",
       "game-new",
       "game",
-      "games"
+      "games",
+      "snake"
     ],
     "figmaNodes": [
       "40002422-12667",
@@ -1062,7 +1660,9 @@
     "flow": 3,
     "order": 550,
     "route": "/(child)/game/[gameId]",
-    "parentIds": ["build-games"],
+    "parentIds": [
+      "build-games"
+    ],
     "aliases": [
       "game-racer",
       "game-ready",
@@ -1078,7 +1678,9 @@
       "gameweb",
       "game-playing"
     ],
-    "figmaNodes": ["40002422-12813"]
+    "figmaNodes": [
+      "40002422-12813"
+    ]
   },
   {
     "id": "explorer",
@@ -1086,9 +1688,25 @@
     "flow": 3,
     "order": 560,
     "route": "/(child)/explorer",
-    "parentIds": ["child-home", "child-chat"],
-    "aliases": ["explorer-mode", "explore"],
-    "patterns": ["explorer", "explorer-mode", "explore"],
+    "parentIds": [
+      "child-home",
+      "child-chat"
+    ],
+    "aliases": [
+      "explorer-mode",
+      "explore",
+      "explorer-listening",
+      "explorer-reply",
+      "explorer-fixed"
+    ],
+    "patterns": [
+      "explorer",
+      "explorer-mode",
+      "explore",
+      "explorer-listening",
+      "explorer-reply",
+      "explorer-fixed"
+    ],
     "figmaNodes": [
       "40001952-10825",
       "40001952-10851",
@@ -1108,14 +1726,41 @@
     "flow": 3,
     "order": 570,
     "route": "/(child)/creative-studio",
-    "parentIds": ["child-home"],
-    "aliases": ["comics-coming-soon", "coloring-coming-soon"],
+    "parentIds": [
+      "child-home"
+    ],
+    "aliases": [
+      "comics-coming-soon",
+      "coloring-coming-soon",
+      "comic-strip",
+      "coloring-book",
+      "coloring-entry",
+      "coloring-hub",
+      "coloring-alert",
+      "coloring-dismiss",
+      "comic-alert",
+      "studio-main",
+      "studio-comic-first-state",
+      "short-films-entry"
+    ],
     "patterns": [
       "creative-studio",
       "comics-coming-soon",
-      "coloring-coming-soon"
+      "coloring-coming-soon",
+      "comic-strip",
+      "coloring-book",
+      "coloring-entry",
+      "coloring-hub",
+      "coloring-alert",
+      "coloring-dismiss",
+      "comic-alert",
+      "studio-main",
+      "studio-comic",
+      "short-films"
     ],
-    "figmaNodes": ["40002492-11308"]
+    "figmaNodes": [
+      "40002492-11308"
+    ]
   },
   {
     "id": "sketchbook",
@@ -1123,7 +1768,9 @@
     "flow": 3,
     "order": 580,
     "route": "/(child)/sketchbook",
-    "parentIds": ["creative-studio"],
+    "parentIds": [
+      "creative-studio"
+    ],
     "aliases": [
       "sketchbook-home",
       "selection-mode",
@@ -1151,7 +1798,9 @@
     "flow": 3,
     "order": 590,
     "route": "/(child)/sketchbook-drawing",
-    "parentIds": ["sketchbook"],
+    "parentIds": [
+      "sketchbook"
+    ],
     "aliases": [
       "sketchbook-canvas",
       "drawing",
@@ -1160,7 +1809,10 @@
       "tool-option",
       "options",
       "sketchbook-blank-canvas",
-      "atlas-029"
+      "atlas-029",
+      "color-picker-open",
+      "swatch-red",
+      "swatch-blue"
     ],
     "patterns": [
       "sketchbook-drawing",
@@ -1169,7 +1821,9 @@
       "color-palette",
       "tool-option",
       "drawing",
-      "sketchbook-blank-canvas"
+      "sketchbook-blank-canvas",
+      "color-picker",
+      "swatch-"
     ],
     "figmaNodes": [
       "40002493-11701",
@@ -1185,9 +1839,17 @@
     "flow": 3,
     "order": 600,
     "route": "/(child)/sketchbook-lessons",
-    "parentIds": ["sketchbook"],
-    "aliases": ["draw-with-heylolo", "atlas-028"],
-    "patterns": ["sketchbook-lessons", "draw-with-heylolo"],
+    "parentIds": [
+      "sketchbook"
+    ],
+    "aliases": [
+      "draw-with-heylolo",
+      "atlas-028"
+    ],
+    "patterns": [
+      "sketchbook-lessons",
+      "draw-with-heylolo"
+    ],
     "figmaNodes": [
       "40002797-12837",
       "40002797-12940",
@@ -1205,9 +1867,13 @@
     "flow": 3,
     "order": 610,
     "route": "/(child)/sketchbook-lesson",
-    "parentIds": ["sketchbook-lessons"],
+    "parentIds": [
+      "sketchbook-lessons"
+    ],
     "aliases": [],
-    "patterns": ["sketchbook-lesson"]
+    "patterns": [
+      "sketchbook-lesson"
+    ]
   },
   {
     "id": "guided-tracing",
@@ -1215,9 +1881,13 @@
     "flow": 3,
     "order": 620,
     "route": "/(child)/guided-tracing",
-    "parentIds": ["sketchbook-lesson"],
+    "parentIds": [
+      "sketchbook-lesson"
+    ],
     "aliases": [],
-    "patterns": ["guided-tracing"]
+    "patterns": [
+      "guided-tracing"
+    ]
   },
   {
     "id": "wonder-shelf",
@@ -1225,9 +1895,13 @@
     "flow": 3,
     "order": 630,
     "route": "/(child)/wonder-shelf",
-    "parentIds": ["child-home"],
+    "parentIds": [
+      "child-home"
+    ],
     "aliases": [],
-    "patterns": ["wonder-shelf"]
+    "patterns": [
+      "wonder-shelf"
+    ]
   },
   {
     "id": "vocabulary",
@@ -1235,10 +1909,29 @@
     "flow": 3,
     "order": 640,
     "route": "/(child)/vocabulary",
-    "parentIds": ["child-home"],
-    "aliases": ["grow-my-words", "vocabulary-hub"],
-    "patterns": ["grow-my-words", "vocabulary-hub"],
-    "figmaNodes": ["40002893-13399", "40002893-13436"]
+    "parentIds": [
+      "child-home"
+    ],
+    "aliases": [
+      "grow-my-words",
+      "vocabulary-hub",
+      "wortschatz-hub",
+      "vocab-check",
+      "vocabulary-entry-native-review"
+    ],
+    "patterns": [
+      "grow-my-words",
+      "vocabulary-hub",
+      "wortschatz-hub",
+      "vocab-overview",
+      "vocab-grow-words",
+      "vocab-check",
+      "vocabulary-entry"
+    ],
+    "figmaNodes": [
+      "40002893-13399",
+      "40002893-13436"
+    ]
   },
   {
     "id": "vocabulary-languages",
@@ -1246,10 +1939,20 @@
     "flow": 3,
     "order": 650,
     "route": "/(child)/vocabulary-languages",
-    "parentIds": ["vocabulary"],
-    "aliases": ["learn-a-language"],
-    "patterns": ["vocabulary-languages", "learn-a-language"],
-    "figmaNodes": ["40002893-13489", "40002895-14650"]
+    "parentIds": [
+      "vocabulary"
+    ],
+    "aliases": [
+      "learn-a-language"
+    ],
+    "patterns": [
+      "vocabulary-languages",
+      "learn-a-language"
+    ],
+    "figmaNodes": [
+      "40002893-13489",
+      "40002895-14650"
+    ]
   },
   {
     "id": "vocabulary-themes",
@@ -1257,10 +1960,21 @@
     "flow": 3,
     "order": 660,
     "route": "/(child)/vocabulary-themes",
-    "parentIds": ["vocabulary"],
-    "aliases": ["german"],
-    "patterns": ["vocabulary-themes"],
-    "figmaNodes": ["40002893-13543"]
+    "parentIds": [
+      "vocabulary"
+    ],
+    "aliases": [
+      "german",
+      "wortschatz-themes",
+      "wortschatz-themes-more"
+    ],
+    "patterns": [
+      "vocabulary-themes",
+      "wortschatz-themes"
+    ],
+    "figmaNodes": [
+      "40002893-13543"
+    ]
   },
   {
     "id": "vocabulary-theme",
@@ -1268,10 +1982,19 @@
     "flow": 3,
     "order": 670,
     "route": "/(child)/vocabulary-theme",
-    "parentIds": ["vocabulary-themes"],
-    "aliases": ["big-feelings"],
-    "patterns": ["vocabulary-theme", "big-feelings"],
-    "figmaNodes": ["40002893-13622"]
+    "parentIds": [
+      "vocabulary-themes"
+    ],
+    "aliases": [
+      "big-feelings"
+    ],
+    "patterns": [
+      "vocabulary-theme",
+      "big-feelings"
+    ],
+    "figmaNodes": [
+      "40002893-13622"
+    ]
   },
   {
     "id": "vocabulary-word",
@@ -1279,10 +2002,22 @@
     "flow": 3,
     "order": 680,
     "route": "/(child)/vocabulary-word",
-    "parentIds": ["vocabulary-theme"],
-    "aliases": ["big-feelings-word", "german-word"],
-    "patterns": ["vocabulary-word", "big-feelings-word", "german-word"],
-    "figmaNodes": ["40002893-13581", "40002893-13677"]
+    "parentIds": [
+      "vocabulary-theme"
+    ],
+    "aliases": [
+      "big-feelings-word",
+      "german-word"
+    ],
+    "patterns": [
+      "vocabulary-word",
+      "big-feelings-word",
+      "german-word"
+    ],
+    "figmaNodes": [
+      "40002893-13581",
+      "40002893-13677"
+    ]
   },
   {
     "id": "vocabulary-review",
@@ -1290,9 +2025,17 @@
     "flow": 3,
     "order": 690,
     "route": "/(child)/vocabulary-review",
-    "parentIds": ["vocabulary"],
-    "aliases": ["review"],
-    "patterns": ["vocabulary-review"],
+    "parentIds": [
+      "vocabulary"
+    ],
+    "aliases": [
+      "review",
+      "wortschatz-review"
+    ],
+    "patterns": [
+      "vocabulary-review",
+      "wortschatz-review"
+    ],
     "figmaNodes": [
       "40002895-13868",
       "40002895-13973",
@@ -1308,10 +2051,19 @@
     "flow": 3,
     "order": 700,
     "route": "/(child)/homework-helper",
-    "parentIds": ["child-home"],
-    "aliases": ["homework"],
-    "patterns": ["homework-helper", "homework"],
-    "figmaNodes": ["40002918-13703"]
+    "parentIds": [
+      "child-home"
+    ],
+    "aliases": [
+      "homework"
+    ],
+    "patterns": [
+      "homework-helper",
+      "homework"
+    ],
+    "figmaNodes": [
+      "40002918-13703"
+    ]
   },
   {
     "id": "homework-scanner",
@@ -1319,9 +2071,16 @@
     "flow": 3,
     "order": 710,
     "route": "/(child)/homework-scanner",
-    "parentIds": ["homework-helper"],
-    "aliases": ["scanner"],
-    "patterns": ["homework-scanner", "scanner"],
+    "parentIds": [
+      "homework-helper"
+    ],
+    "aliases": [
+      "scanner"
+    ],
+    "patterns": [
+      "homework-scanner",
+      "scanner"
+    ],
     "figmaNodes": [
       "40002918-13740",
       "40002918-13764",
@@ -1343,10 +2102,15 @@
     "flow": 3,
     "order": 720,
     "route": null,
-    "parentIds": ["child-home"],
+    "parentIds": [
+      "child-home"
+    ],
     "aliases": [],
     "patterns": [],
-    "figmaNodes": ["40002430-12346", "40002430-12447"]
+    "figmaNodes": [
+      "40002430-12346",
+      "40002430-12447"
+    ]
   },
   {
     "id": "badges",
@@ -1354,10 +2118,18 @@
     "flow": 3,
     "order": 730,
     "route": null,
-    "parentIds": ["child-home"],
-    "aliases": [],
-    "patterns": [],
-    "figmaNodes": ["40002430-12519"]
+    "parentIds": [
+      "child-home"
+    ],
+    "aliases": [
+      "badges-screen"
+    ],
+    "patterns": [
+      "badges"
+    ],
+    "figmaNodes": [
+      "40002430-12519"
+    ]
   },
   {
     "id": "collections",
@@ -1365,9 +2137,36 @@
     "flow": 4,
     "order": 740,
     "route": "/(child)/(tabs)/collections",
-    "parentIds": ["child-home"],
-    "aliases": ["sammlungen", "collections-tab"],
-    "patterns": ["collections", "collections-tab"]
+    "parentIds": [
+      "child-home"
+    ],
+    "aliases": [
+      "sammlungen",
+      "collections-tab",
+      "sammlungen-open",
+      "collection-tab",
+      "collection-item",
+      "media-collection",
+      "col-initial",
+      "col-active-pill-default",
+      "stories-pill-miss",
+      "melodies-pill-miss",
+      "collections-pills"
+    ],
+    "patterns": [
+      "collections",
+      "collections-tab",
+      "sammlungen",
+      "collection-tab",
+      "collection-item",
+      "media-collection",
+      "col-initial",
+      "col-active-pill",
+      "col-skizzenbuch",
+      "stories-pill",
+      "melodies-pill",
+      "collections-pills"
+    ]
   },
   {
     "id": "collections-chats",
@@ -1375,10 +2174,19 @@
     "flow": 4,
     "order": 750,
     "route": "/(child)/(tabs)/collections",
-    "parentIds": ["collections"],
-    "aliases": ["collections-chat"],
-    "patterns": ["collections-chats", "collections-chat"],
-    "figmaNodes": ["40002537-12648"]
+    "parentIds": [
+      "collections"
+    ],
+    "aliases": [
+      "collections-chat"
+    ],
+    "patterns": [
+      "collections-chats",
+      "collections-chat"
+    ],
+    "figmaNodes": [
+      "40002537-12648"
+    ]
   },
   {
     "id": "collections-stories",
@@ -1386,10 +2194,16 @@
     "flow": 4,
     "order": 760,
     "route": "/(child)/(tabs)/collections",
-    "parentIds": ["collections"],
+    "parentIds": [
+      "collections"
+    ],
     "aliases": [],
-    "patterns": ["collections-stories"],
-    "figmaNodes": ["40002537-12738"]
+    "patterns": [
+      "collections-stories"
+    ],
+    "figmaNodes": [
+      "40002537-12738"
+    ]
   },
   {
     "id": "collections-discoveries",
@@ -1397,10 +2211,18 @@
     "flow": 4,
     "order": 770,
     "route": "/(child)/(tabs)/collections",
-    "parentIds": ["collections"],
-    "aliases": ["discoveries"],
-    "patterns": ["collections-discoveries"],
-    "figmaNodes": ["40002537-13044"]
+    "parentIds": [
+      "collections"
+    ],
+    "aliases": [
+      "discoveries"
+    ],
+    "patterns": [
+      "collections-discoveries"
+    ],
+    "figmaNodes": [
+      "40002537-13044"
+    ]
   },
   {
     "id": "collections-media",
@@ -1408,10 +2230,20 @@
     "flow": 4,
     "order": 780,
     "route": "/(child)/(tabs)/collections",
-    "parentIds": ["collections"],
-    "aliases": ["media", "collections-images"],
-    "patterns": ["collections-media", "collections-images"],
-    "figmaNodes": ["40002537-12826"]
+    "parentIds": [
+      "collections"
+    ],
+    "aliases": [
+      "media",
+      "collections-images"
+    ],
+    "patterns": [
+      "collections-media",
+      "collections-images"
+    ],
+    "figmaNodes": [
+      "40002537-12826"
+    ]
   },
   {
     "id": "media-viewer",
@@ -1419,10 +2251,18 @@
     "flow": 4,
     "order": 790,
     "route": "/(child)/(tabs)/collections",
-    "parentIds": ["collections"],
+    "parentIds": [
+      "collections"
+    ],
     "aliases": [],
-    "patterns": ["media-viewer"],
-    "figmaNodes": ["40002537-12334", "40002537-12538", "40002537-12870"]
+    "patterns": [
+      "media-viewer"
+    ],
+    "figmaNodes": [
+      "40002537-12334",
+      "40002537-12538",
+      "40002537-12870"
+    ]
   },
   {
     "id": "collections-sketchbook",
@@ -1430,9 +2270,13 @@
     "flow": 4,
     "order": 800,
     "route": "/(child)/(tabs)/collections",
-    "parentIds": ["collections"],
+    "parentIds": [
+      "collections"
+    ],
     "aliases": [],
-    "patterns": ["collections-sketchbook"]
+    "patterns": [
+      "collections-sketchbook"
+    ]
   },
   {
     "id": "child-settings",
@@ -1440,7 +2284,9 @@
     "flow": 4,
     "order": 810,
     "route": "/(child)/(tabs)/settings",
-    "parentIds": ["child-home"],
+    "parentIds": [
+      "child-home"
+    ],
     "aliases": [
       "settings-child",
       "settings",
@@ -1474,7 +2320,9 @@
       "settings",
       "pf-settings"
     ],
-    "figmaNodes": ["195-10614"]
+    "figmaNodes": [
+      "195-10614"
+    ]
   },
   {
     "id": "child-usage",
@@ -1482,10 +2330,24 @@
     "flow": 4,
     "order": 820,
     "route": "/(child)/usage",
-    "parentIds": ["child-settings"],
-    "aliases": ["usage", "time-remaining", "usage-screen"],
-    "patterns": ["child-usage", "usage", "time-remaining", "usage-screen"],
-    "figmaNodes": ["40002628-13518", "40002718-16648"]
+    "parentIds": [
+      "child-settings"
+    ],
+    "aliases": [
+      "usage",
+      "time-remaining",
+      "usage-screen"
+    ],
+    "patterns": [
+      "child-usage",
+      "usage",
+      "time-remaining",
+      "usage-screen"
+    ],
+    "figmaNodes": [
+      "40002628-13518",
+      "40002718-16648"
+    ]
   },
   {
     "id": "change-avatar",
@@ -1493,7 +2355,9 @@
     "flow": 4,
     "order": 830,
     "route": "/(child)/settings-avatar",
-    "parentIds": ["child-settings"],
+    "parentIds": [
+      "child-settings"
+    ],
     "aliases": [
       "avatar",
       "change-your-avatar",
@@ -1509,7 +2373,9 @@
       "child-avatar",
       "avatar"
     ],
-    "figmaNodes": ["230-5109"]
+    "figmaNodes": [
+      "230-5109"
+    ]
   },
   {
     "id": "avatar-creator",
@@ -1517,9 +2383,16 @@
     "flow": 4,
     "order": 840,
     "route": "/(child)/avatar-creator",
-    "parentIds": ["change-avatar"],
-    "aliases": ["avatar-creation-from-a-photo"],
-    "patterns": ["avatar-creator", "avatar-creation-from-a-photo"],
+    "parentIds": [
+      "change-avatar"
+    ],
+    "aliases": [
+      "avatar-creation-from-a-photo"
+    ],
+    "patterns": [
+      "avatar-creator",
+      "avatar-creation-from-a-photo"
+    ],
     "figmaNodes": [
       "40003130-14261",
       "40003130-14409",
@@ -1538,7 +2411,9 @@
     "flow": 4,
     "order": 850,
     "route": "/(child)/settings-voice",
-    "parentIds": ["child-settings"],
+    "parentIds": [
+      "child-settings"
+    ],
     "aliases": [
       "settings-voice",
       "voice-picker",
@@ -1549,7 +2424,11 @@
       "voice-expressive",
       "voice-save",
       "voice-settings",
-      "child-voice-picker"
+      "child-voice-picker",
+      "child-choose-voice",
+      "gemini-tts-aoede-selected",
+      "zephyr-preview",
+      "warmstoryteller"
     ],
     "patterns": [
       "choose-voice",
@@ -1560,7 +2439,11 @@
       "voice-expressive",
       "voice-save",
       "voice-settings",
-      "child-voice-picker"
+      "child-voice-picker",
+      "child-choose-voice",
+      "gemini-tts",
+      "zephyr-preview",
+      "warmstoryteller"
     ]
   },
   {
@@ -1569,10 +2452,28 @@
     "flow": 4,
     "order": 860,
     "route": "/(child)/settings-image-model",
-    "parentIds": ["child-settings"],
-    "aliases": ["settings-image-model", "image-models", "settings-pictures"],
-    "patterns": ["settings-image-model", "image-models", "settings-pictures"],
-    "figmaNodes": ["40002668-14535"]
+    "parentIds": [
+      "child-settings"
+    ],
+    "aliases": [
+      "settings-image-model",
+      "image-models",
+      "settings-pictures",
+      "image-model",
+      "image-model-picker",
+      "image-generated",
+      "image-gen-progress"
+    ],
+    "patterns": [
+      "settings-image-model",
+      "image-models",
+      "settings-pictures",
+      "image-model",
+      "image-gen"
+    ],
+    "figmaNodes": [
+      "40002668-14535"
+    ]
   },
   {
     "id": "model-lab",
@@ -1580,9 +2481,13 @@
     "flow": 4,
     "order": 870,
     "route": "/(child)/settings-model-lab",
-    "parentIds": ["child-settings"],
+    "parentIds": [
+      "child-settings"
+    ],
     "aliases": [],
-    "patterns": ["model-lab"]
+    "patterns": [
+      "model-lab"
+    ]
   },
   {
     "id": "model-lab-voice",
@@ -1590,9 +2495,14 @@
     "flow": 4,
     "order": 880,
     "route": "/(child)/settings-model-lab-voice",
-    "parentIds": ["child-settings", "model-lab"],
+    "parentIds": [
+      "child-settings",
+      "model-lab"
+    ],
     "aliases": [],
-    "patterns": ["model-lab-voice"]
+    "patterns": [
+      "model-lab-voice"
+    ]
   },
   {
     "id": "model-lab-options",
@@ -1600,9 +2510,14 @@
     "flow": 4,
     "order": 890,
     "route": "/(child)/settings-model-lab/[kind]",
-    "parentIds": ["child-settings", "model-lab"],
+    "parentIds": [
+      "child-settings",
+      "model-lab"
+    ],
     "aliases": [],
-    "patterns": ["model-lab-options"]
+    "patterns": [
+      "model-lab-options"
+    ]
   },
   {
     "id": "theme",
@@ -1610,10 +2525,25 @@
     "flow": 4,
     "order": 900,
     "route": "/(child)/theme",
-    "parentIds": ["child-settings"],
-    "aliases": ["settings-theme"],
-    "patterns": ["settings-theme"],
-    "figmaNodes": ["266-5613", "40002430-16681"]
+    "parentIds": [
+      "child-settings"
+    ],
+    "aliases": [
+      "settings-theme",
+      "theme-screen",
+      "theme-overview",
+      "theme-list-scrolled"
+    ],
+    "patterns": [
+      "settings-theme",
+      "theme-screen",
+      "theme-overview",
+      "theme-list"
+    ],
+    "figmaNodes": [
+      "266-5613",
+      "40002430-16681"
+    ]
   },
   {
     "id": "notifications",
@@ -1621,10 +2551,23 @@
     "flow": 4,
     "order": 910,
     "route": "/(child)/notifications",
-    "parentIds": ["child-settings"],
-    "aliases": ["notification-settings"],
-    "patterns": ["notification-settings", "notifications"],
-    "figmaNodes": ["40000211-6391", "40000211-6513", "40001661-8337"]
+    "parentIds": [
+      "child-settings"
+    ],
+    "aliases": [
+      "notification-settings",
+      "child-notifications"
+    ],
+    "patterns": [
+      "notification-settings",
+      "notifications",
+      "child-notifications"
+    ],
+    "figmaNodes": [
+      "40000211-6391",
+      "40000211-6513",
+      "40001661-8337"
+    ]
   },
   {
     "id": "sound-vibration",
@@ -1632,12 +2575,26 @@
     "flow": 4,
     "order": 920,
     "route": "/(child)/(tabs)/settings",
-    "parentIds": ["child-settings"],
-    "aliases": ["sound-and-vibration", "settings-sound-vibration"],
+    "parentIds": [
+      "child-settings"
+    ],
+    "aliases": [
+      "sound-and-vibration",
+      "settings-sound-vibration",
+      "sound-screen",
+      "sound-settled",
+      "sound-and-haptics-on",
+      "sound-and-haptics-off",
+      "child-sound-label-native"
+    ],
     "patterns": [
       "sound-vibration",
       "sound-and-vibration",
-      "settings-sound-vibration"
+      "settings-sound-vibration",
+      "sound-screen",
+      "sound-settled",
+      "sound-and-haptics",
+      "child-sound-label"
     ]
   },
   {
@@ -1646,7 +2603,9 @@
     "flow": 4,
     "order": 930,
     "route": "/(child)/settings-feedback",
-    "parentIds": ["child-settings"],
+    "parentIds": [
+      "child-settings"
+    ],
     "aliases": [],
     "patterns": []
   },
@@ -1656,16 +2615,50 @@
     "flow": 5,
     "order": 940,
     "route": "/(child)/parent-pin",
-    "parentIds": ["child-settings"],
-    "aliases": ["parent-gate", "pin-gate", "pin-screen", "parent-mode-pin"],
+    "parentIds": [
+      "child-settings"
+    ],
+    "aliases": [
+      "parent-gate",
+      "pin-gate",
+      "pin-screen",
+      "parent-mode-pin",
+      "pin-0-digits",
+      "pin-1-digit",
+      "pin-0digits",
+      "pin-2digits",
+      "pin-initial-neutral",
+      "after-pin-entry",
+      "switch-to-parent-mode-label-native",
+      "parents-gate",
+      "forgot-pin",
+      "forgot-pin-screen",
+      "forgot-pin-inline",
+      "pin-centered-dots",
+      "pin-retry"
+    ],
     "patterns": [
       "parent-pin",
       "parent-gate",
       "pin-gate",
       "pin-screen",
-      "parent-mode-pin"
+      "parent-mode-pin",
+      "pin-0",
+      "pin-1",
+      "pin-2",
+      "pin-initial",
+      "wrong-pin",
+      "after-pin-entry",
+      "switch-to-parent-mode",
+      "parents-gate",
+      "forgot-pin",
+      "pin-centered",
+      "pin-retry",
+      "correct-pin"
     ],
-    "figmaNodes": ["68-3593"]
+    "figmaNodes": [
+      "68-3593"
+    ]
   },
   {
     "id": "parent-sign-in",
@@ -1673,9 +2666,13 @@
     "flow": 5,
     "order": 950,
     "route": "/(child)/parent-sign-in",
-    "parentIds": ["parent-pin"],
+    "parentIds": [
+      "parent-pin"
+    ],
     "aliases": [],
-    "patterns": ["parent-sign-in"]
+    "patterns": [
+      "parent-sign-in"
+    ]
   },
   {
     "id": "parent-home",
@@ -1683,13 +2680,20 @@
     "flow": 5,
     "order": 960,
     "route": "/(parent)/(tabs)/dashboard",
-    "parentIds": ["parent-pin", "parent-sign-in"],
+    "parentIds": [
+      "parent-pin",
+      "parent-sign-in"
+    ],
     "aliases": [
       "parent-dashboard",
       "dashboard",
       "closed-sidebar",
       "parent-mode-home",
-      "parent-after-auth"
+      "parent-after-auth",
+      "parent-unlocked",
+      "signed-in-dashboard",
+      "parent-mode-dashboard",
+      "parent-mode-unlocked"
     ],
     "patterns": [
       "parent-home",
@@ -1697,7 +2701,12 @@
       "dashboard",
       "closed-sidebar",
       "parent-mode-home",
-      "parent-after-auth"
+      "parent-after-auth",
+      "parent-unlocked",
+      "signed-in-dashboard",
+      "parent-mode-dashboard",
+      "parent-mode-unlocked",
+      "parent-mode-entry"
     ],
     "figmaNodes": [
       "40002491-11238",
@@ -1718,10 +2727,21 @@
     "flow": 5,
     "order": 970,
     "route": "/(parent)/menu",
-    "parentIds": ["parent-home"],
-    "aliases": ["parent-home-menu"],
-    "patterns": ["parent-menu", "parent-home-menu"],
-    "figmaNodes": ["40002491-11698"]
+    "parentIds": [
+      "parent-home"
+    ],
+    "aliases": [
+      "parent-home-menu",
+      "parent-drawer"
+    ],
+    "patterns": [
+      "parent-menu",
+      "parent-home-menu",
+      "parent-drawer"
+    ],
+    "figmaNodes": [
+      "40002491-11698"
+    ]
   },
   {
     "id": "child-switcher",
@@ -1729,10 +2749,16 @@
     "flow": 5,
     "order": 980,
     "route": "/(parent)/child-switcher",
-    "parentIds": ["parent-home"],
+    "parentIds": [
+      "parent-home"
+    ],
     "aliases": [],
-    "patterns": ["child-switcher"],
-    "figmaNodes": ["40001639-7921"]
+    "patterns": [
+      "child-switcher"
+    ],
+    "figmaNodes": [
+      "40001639-7921"
+    ]
   },
   {
     "id": "daily-summary",
@@ -1740,10 +2766,18 @@
     "flow": 5,
     "order": 990,
     "route": "/(parent)/daily-summary",
-    "parentIds": ["parent-home"],
+    "parentIds": [
+      "parent-home"
+    ],
     "aliases": [],
-    "patterns": ["daily-summary"],
-    "figmaNodes": ["40000453-7298", "40001105-6868", "40001105-7910"]
+    "patterns": [
+      "daily-summary"
+    ],
+    "figmaNodes": [
+      "40000453-7298",
+      "40001105-6868",
+      "40001105-7910"
+    ]
   },
   {
     "id": "daily-report",
@@ -1751,9 +2785,17 @@
     "flow": 5,
     "order": 1000,
     "route": "/(parent)/daily-report",
-    "parentIds": ["daily-summary"],
-    "aliases": [],
-    "patterns": ["daily-report"]
+    "parentIds": [
+      "daily-summary"
+    ],
+    "aliases": [
+      "parent-reports"
+    ],
+    "patterns": [
+      "daily-report",
+      "parent-reports",
+      "parent-report"
+    ]
   },
   {
     "id": "monthly-review",
@@ -1761,10 +2803,16 @@
     "flow": 5,
     "order": 1010,
     "route": "/(parent)/monthly-review",
-    "parentIds": ["parent-home"],
+    "parentIds": [
+      "parent-home"
+    ],
     "aliases": [],
-    "patterns": ["monthly-review"],
-    "figmaNodes": ["129-2090"]
+    "patterns": [
+      "monthly-review"
+    ],
+    "figmaNodes": [
+      "129-2090"
+    ]
   },
   {
     "id": "parent-chat",
@@ -1772,10 +2820,25 @@
     "flow": 5,
     "order": 1020,
     "route": "/(parent)/(tabs)/chat",
-    "parentIds": ["parent-home"],
-    "aliases": ["parent-chat-home", "random-chat"],
-    "patterns": ["parent-chat", "parent-chat-home", "random-chat"],
-    "figmaNodes": ["40001392-8560", "40001392-8530", "40002566-12290"]
+    "parentIds": [
+      "parent-home"
+    ],
+    "aliases": [
+      "parent-chat-home",
+      "random-chat"
+    ],
+    "patterns": [
+      "parent-chat",
+      "parent-chat-home",
+      "random-chat",
+      "parent-draft",
+      "parent-composer"
+    ],
+    "figmaNodes": [
+      "40001392-8560",
+      "40001392-8530",
+      "40002566-12290"
+    ]
   },
   {
     "id": "parent-heylolo",
@@ -1783,9 +2846,13 @@
     "flow": 5,
     "order": 1030,
     "route": "/(parent)/(tabs)/heylolo",
-    "parentIds": ["parent-home"],
+    "parentIds": [
+      "parent-home"
+    ],
     "aliases": [],
-    "patterns": ["parent-heylolo"]
+    "patterns": [
+      "parent-heylolo"
+    ]
   },
   {
     "id": "parent-ai-chat",
@@ -1793,10 +2860,19 @@
     "flow": 5,
     "order": 1040,
     "route": "/(parent)/ai-chat",
-    "parentIds": ["parent-home"],
-    "aliases": ["specific-child-chat-welcome"],
-    "patterns": ["parent-ai-chat", "specific-child-chat-welcome"],
-    "figmaNodes": ["40001392-8620"]
+    "parentIds": [
+      "parent-home"
+    ],
+    "aliases": [
+      "specific-child-chat-welcome"
+    ],
+    "patterns": [
+      "parent-ai-chat",
+      "specific-child-chat-welcome"
+    ],
+    "figmaNodes": [
+      "40001392-8620"
+    ]
   },
   {
     "id": "parent-chat-history",
@@ -1804,14 +2880,22 @@
     "flow": 5,
     "order": 1050,
     "route": "/(parent)/chats-history",
-    "parentIds": ["parent-chat"],
-    "aliases": ["parent-chats-history", "conversation-history"],
+    "parentIds": [
+      "parent-chat"
+    ],
+    "aliases": [
+      "parent-chats-history",
+      "conversation-history"
+    ],
     "patterns": [
       "parent-chat-history",
       "parent-chats-history",
       "conversation-history"
     ],
-    "figmaNodes": ["40001392-8843", "68-3415"]
+    "figmaNodes": [
+      "40001392-8843",
+      "68-3415"
+    ]
   },
   {
     "id": "parent-conversation",
@@ -1819,10 +2903,17 @@
     "flow": 5,
     "order": 1060,
     "route": "/(parent)/conversation",
-    "parentIds": ["parent-chat", "parent-chat-history"],
+    "parentIds": [
+      "parent-chat",
+      "parent-chat-history"
+    ],
     "aliases": [],
-    "patterns": ["parent-conversation"],
-    "figmaNodes": ["40001393-8273"]
+    "patterns": [
+      "parent-conversation"
+    ],
+    "figmaNodes": [
+      "40001393-8273"
+    ]
   },
   {
     "id": "child-conversations-review",
@@ -1830,9 +2921,13 @@
     "flow": 5,
     "order": 1070,
     "route": "/(parent)/child-conversations-review",
-    "parentIds": ["parent-home"],
+    "parentIds": [
+      "parent-home"
+    ],
     "aliases": [],
-    "patterns": ["child-conversations-review"]
+    "patterns": [
+      "child-conversations-review"
+    ]
   },
   {
     "id": "child-chat-review",
@@ -1840,10 +2935,19 @@
     "flow": 5,
     "order": 1080,
     "route": "/(parent)/child-chat-review",
-    "parentIds": ["child-conversations-review"],
-    "aliases": ["viewing-full-transcript"],
-    "patterns": ["child-chat-review", "viewing-full-transcript"],
-    "figmaNodes": ["40001409-7587"]
+    "parentIds": [
+      "child-conversations-review"
+    ],
+    "aliases": [
+      "viewing-full-transcript"
+    ],
+    "patterns": [
+      "child-chat-review",
+      "viewing-full-transcript"
+    ],
+    "figmaNodes": [
+      "40001409-7587"
+    ]
   },
   {
     "id": "friend-chat-review",
@@ -1851,9 +2955,13 @@
     "flow": 5,
     "order": 1090,
     "route": "/(parent)/friend-chat-review",
-    "parentIds": ["child-conversations-review"],
+    "parentIds": [
+      "child-conversations-review"
+    ],
     "aliases": [],
-    "patterns": ["friend-chat-review"]
+    "patterns": [
+      "friend-chat-review"
+    ]
   },
   {
     "id": "parent-settings",
@@ -1861,10 +2969,26 @@
     "flow": 5,
     "order": 1100,
     "route": "/(parent)/(tabs)/settings",
-    "parentIds": ["parent-home"],
-    "aliases": ["settings-parent", "/(parent)/settings"],
-    "patterns": ["parent-settings", "settings-parent"],
-    "figmaNodes": ["68-3772", "40002718-14749", "40002718-15245"]
+    "parentIds": [
+      "parent-home"
+    ],
+    "aliases": [
+      "settings-parent",
+      "/(parent)/settings",
+      "ps-top",
+      "ps-sha"
+    ],
+    "patterns": [
+      "parent-settings",
+      "settings-parent",
+      "ps-top",
+      "ps-sha"
+    ],
+    "figmaNodes": [
+      "68-3772",
+      "40002718-14749",
+      "40002718-15245"
+    ]
   },
   {
     "id": "manage-family-members",
@@ -1872,10 +2996,21 @@
     "flow": 5,
     "order": 1110,
     "route": "/(parent)/manage-family-members",
-    "parentIds": ["parent-settings"],
-    "aliases": ["family-members", "manage-family"],
-    "patterns": ["manage-family-members", "family-members", "manage-family"],
-    "figmaNodes": ["40000453-7837"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "family-members",
+      "manage-family"
+    ],
+    "patterns": [
+      "manage-family-members",
+      "family-members",
+      "manage-family"
+    ],
+    "figmaNodes": [
+      "40000453-7837"
+    ]
   },
   {
     "id": "edit-family-member",
@@ -1883,9 +3018,13 @@
     "flow": 5,
     "order": 1120,
     "route": "/(parent)/edit-family-member",
-    "parentIds": ["manage-family-members"],
+    "parentIds": [
+      "manage-family-members"
+    ],
     "aliases": [],
-    "patterns": ["edit-family-member"]
+    "patterns": [
+      "edit-family-member"
+    ]
   },
   {
     "id": "current-companion",
@@ -1893,10 +3032,23 @@
     "flow": 5,
     "order": 1130,
     "route": "/(parent)/current-companion",
-    "parentIds": ["parent-settings"],
-    "aliases": ["companion-mode"],
-    "patterns": ["current-companion", "companion-mode"],
-    "figmaNodes": ["68-3546"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "companion-mode",
+      "parent-current-companion",
+      "parent-companion"
+    ],
+    "patterns": [
+      "current-companion",
+      "companion-mode",
+      "parent-current-companion",
+      "parent-companion"
+    ],
+    "figmaNodes": [
+      "68-3546"
+    ]
   },
   {
     "id": "chat-style",
@@ -1904,10 +3056,19 @@
     "flow": 5,
     "order": 1140,
     "route": "/(parent)/chat-style",
-    "parentIds": ["parent-settings"],
-    "aliases": ["/(parent)/settings-chat-style"],
-    "patterns": ["chat-style"],
-    "figmaNodes": ["177-10306", "324-5189"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "/(parent)/settings-chat-style"
+    ],
+    "patterns": [
+      "chat-style"
+    ],
+    "figmaNodes": [
+      "177-10306",
+      "324-5189"
+    ]
   },
   {
     "id": "child-interests",
@@ -1915,9 +3076,17 @@
     "flow": 5,
     "order": 1150,
     "route": "/(parent)/child-interests",
-    "parentIds": ["parent-settings"],
-    "aliases": ["interests", "/(parent)/settings-interests"],
-    "patterns": ["child-interests", "interests"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "interests",
+      "/(parent)/settings-interests"
+    ],
+    "patterns": [
+      "child-interests",
+      "interests"
+    ]
   },
   {
     "id": "child-support-areas",
@@ -1925,10 +3094,22 @@
     "flow": 5,
     "order": 1160,
     "route": "/(parent)/child-support-areas",
-    "parentIds": ["parent-settings"],
-    "aliases": ["support-areas", "/(parent)/settings-support-areas"],
-    "patterns": ["child-support-areas", "support-areas"],
-    "figmaNodes": ["40002425-12234"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "support-areas",
+      "/(parent)/settings-support-areas",
+      "parent-support-areas"
+    ],
+    "patterns": [
+      "child-support-areas",
+      "support-areas",
+      "parent-support-areas"
+    ],
+    "figmaNodes": [
+      "40002425-12234"
+    ]
   },
   {
     "id": "language",
@@ -1936,9 +3117,28 @@
     "flow": 5,
     "order": 1170,
     "route": "/(parent)/language",
-    "parentIds": ["parent-settings"],
-    "aliases": ["app-language"],
-    "patterns": ["app-language"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "app-language",
+      "lang-de-sync",
+      "lang-en-sync",
+      "lang-de-sync-check",
+      "lang-en-sync-check",
+      "lang-picker-de",
+      "lang-switched-en",
+      "lang-switched-de",
+      "parent-app-language"
+    ],
+    "patterns": [
+      "app-language",
+      "lang-de",
+      "lang-en",
+      "lang-picker",
+      "lang-switched",
+      "parent-app-language"
+    ]
   },
   {
     "id": "child-language",
@@ -1946,9 +3146,13 @@
     "flow": 5,
     "order": 1180,
     "route": "/(parent)/settings-child-language",
-    "parentIds": ["parent-settings"],
+    "parentIds": [
+      "parent-settings"
+    ],
     "aliases": [],
-    "patterns": ["child-language"]
+    "patterns": [
+      "child-language"
+    ]
   },
   {
     "id": "parent-notifications",
@@ -1956,7 +3160,9 @@
     "flow": 5,
     "order": 1190,
     "route": "/(parent)/notification-settings",
-    "parentIds": ["parent-settings"],
+    "parentIds": [
+      "parent-settings"
+    ],
     "aliases": [
       "notification-settings-parent",
       "/(parent)/settings-notifications",
@@ -1967,7 +3173,9 @@
       "notification-settings-parent",
       "parent-notification"
     ],
-    "figmaNodes": ["68-3898"]
+    "figmaNodes": [
+      "68-3898"
+    ]
   },
   {
     "id": "paywall",
@@ -1975,8 +3183,15 @@
     "flow": 5,
     "order": 1200,
     "route": "/(parent)/premium-locked",
-    "parentIds": ["parent-home", "parent-settings"],
-    "aliases": ["premium-locked", "subscription-models", "parent-paywall"],
+    "parentIds": [
+      "parent-home",
+      "parent-settings"
+    ],
+    "aliases": [
+      "premium-locked",
+      "subscription-models",
+      "parent-paywall"
+    ],
     "patterns": [
       "premium-locked",
       "subscription-models",
@@ -1998,10 +3213,19 @@
     "flow": 5,
     "order": 1210,
     "route": "/(parent)/free-trial",
-    "parentIds": ["paywall"],
-    "aliases": ["trial-page"],
-    "patterns": ["free-trial", "trial-page"],
-    "figmaNodes": ["40002031-11854"]
+    "parentIds": [
+      "paywall"
+    ],
+    "aliases": [
+      "trial-page"
+    ],
+    "patterns": [
+      "free-trial",
+      "trial-page"
+    ],
+    "figmaNodes": [
+      "40002031-11854"
+    ]
   },
   {
     "id": "subscription",
@@ -2009,10 +3233,31 @@
     "flow": 5,
     "order": 1220,
     "route": "/(parent)/subscription",
-    "parentIds": ["parent-settings", "parent-home", "paywall"],
-    "aliases": ["subscription-details", "parent-subscription"],
-    "patterns": ["subscription", "subscription-details", "parent-subscription"],
-    "figmaNodes": ["40000453-7446"]
+    "parentIds": [
+      "parent-settings",
+      "parent-home",
+      "paywall"
+    ],
+    "aliases": [
+      "subscription-details",
+      "parent-subscription",
+      "abo-details",
+      "abo-scrolled",
+      "abo-plan-card",
+      "abo-familie-plus-card"
+    ],
+    "patterns": [
+      "subscription",
+      "subscription-details",
+      "parent-subscription",
+      "abo-details",
+      "abo-scrolled",
+      "abo-plan-card",
+      "abo-familie"
+    ],
+    "figmaNodes": [
+      "40000453-7446"
+    ]
   },
   {
     "id": "top-up",
@@ -2020,9 +3265,16 @@
     "flow": 5,
     "order": 1230,
     "route": "/(parent)/subscription",
-    "parentIds": ["subscription", "paywall"],
-    "aliases": ["topup"],
-    "patterns": ["top-up"]
+    "parentIds": [
+      "subscription",
+      "paywall"
+    ],
+    "aliases": [
+      "topup"
+    ],
+    "patterns": [
+      "top-up"
+    ]
   },
   {
     "id": "successful-subscription",
@@ -2030,9 +3282,13 @@
     "flow": 5,
     "order": 1240,
     "route": "/(parent)/successful-subscription",
-    "parentIds": ["subscription"],
+    "parentIds": [
+      "subscription"
+    ],
     "aliases": [],
-    "patterns": ["successful-subscription"]
+    "patterns": [
+      "successful-subscription"
+    ]
   },
   {
     "id": "upgrade-success",
@@ -2040,10 +3296,19 @@
     "flow": 5,
     "order": 1250,
     "route": "/(parent)/upgrade-success",
-    "parentIds": ["subscription"],
-    "aliases": ["upgrade-successful"],
-    "patterns": ["upgrade-success", "upgrade-successful"],
-    "figmaNodes": ["40000453-7932"]
+    "parentIds": [
+      "subscription"
+    ],
+    "aliases": [
+      "upgrade-successful"
+    ],
+    "patterns": [
+      "upgrade-success",
+      "upgrade-successful"
+    ],
+    "figmaNodes": [
+      "40000453-7932"
+    ]
   },
   {
     "id": "downgrade-plan",
@@ -2051,10 +3316,16 @@
     "flow": 5,
     "order": 1260,
     "route": "/(parent)/downgrade-plan",
-    "parentIds": ["subscription"],
+    "parentIds": [
+      "subscription"
+    ],
     "aliases": [],
-    "patterns": ["downgrade-plan"],
-    "figmaNodes": ["40000453-7592"]
+    "patterns": [
+      "downgrade-plan"
+    ],
+    "figmaNodes": [
+      "40000453-7592"
+    ]
   },
   {
     "id": "cancel-subscription",
@@ -2062,10 +3333,16 @@
     "flow": 5,
     "order": 1270,
     "route": "/(parent)/cancel-subscription",
-    "parentIds": ["subscription"],
+    "parentIds": [
+      "subscription"
+    ],
     "aliases": [],
-    "patterns": ["cancel-subscription"],
-    "figmaNodes": ["40000626-8196"]
+    "patterns": [
+      "cancel-subscription"
+    ],
+    "figmaNodes": [
+      "40000626-8196"
+    ]
   },
   {
     "id": "cancel-complete",
@@ -2073,10 +3350,20 @@
     "flow": 5,
     "order": 1280,
     "route": "/(parent)/cancel-complete",
-    "parentIds": ["cancel-subscription"],
-    "aliases": ["cancellation-complete"],
-    "patterns": ["cancel-complete", "cancellation-complete"],
-    "figmaNodes": ["40000633-8455", "40000637-8528"]
+    "parentIds": [
+      "cancel-subscription"
+    ],
+    "aliases": [
+      "cancellation-complete"
+    ],
+    "patterns": [
+      "cancel-complete",
+      "cancellation-complete"
+    ],
+    "figmaNodes": [
+      "40000633-8455",
+      "40000637-8528"
+    ]
   },
   {
     "id": "usage-limits",
@@ -2084,9 +3371,20 @@
     "flow": 6,
     "order": 1290,
     "route": "/(parent)/settings-usage-limits",
-    "parentIds": ["parent-settings"],
-    "aliases": ["parent-usage"],
-    "patterns": ["usage-limits", "parent-usage"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "parent-usage",
+      "nutzungslimits-top",
+      "nutzungslimits-scrolled",
+      "nutzungslimits-bottom"
+    ],
+    "patterns": [
+      "usage-limits",
+      "parent-usage",
+      "nutzungslimits"
+    ]
   },
   {
     "id": "time-management",
@@ -2094,10 +3392,32 @@
     "flow": 6,
     "order": 1300,
     "route": "/(parent)/time-management",
-    "parentIds": ["parent-settings"],
-    "aliases": ["quiet-hours", "/(parent)/settings-time-management"],
-    "patterns": ["time-management", "quiet-hours"],
-    "figmaNodes": ["68-3965"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "quiet-hours",
+      "/(parent)/settings-time-management",
+      "parent-time-management",
+      "wake-picker",
+      "wake-time-picker",
+      "bedtime-explain",
+      "school-days-only",
+      "parent-bedtime-picker"
+    ],
+    "patterns": [
+      "time-management",
+      "quiet-hours",
+      "parent-time-management",
+      "wake-picker",
+      "wake-time-picker",
+      "bedtime-explain",
+      "school-days-only",
+      "parent-bedtime-picker"
+    ],
+    "figmaNodes": [
+      "68-3965"
+    ]
   },
   {
     "id": "friend-requests",
@@ -2105,10 +3425,22 @@
     "flow": 6,
     "order": 1310,
     "route": "/(parent)/friend-requests",
-    "parentIds": ["parent-settings"],
-    "aliases": ["friend-request", "parent-friend-requests"],
-    "patterns": ["friend-requests", "friend-request", "parent-friend-requests"],
-    "figmaNodes": ["40000211-6266", "40000297-5710"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "friend-request",
+      "parent-friend-requests"
+    ],
+    "patterns": [
+      "friend-requests",
+      "friend-request",
+      "parent-friend-requests"
+    ],
+    "figmaNodes": [
+      "40000211-6266",
+      "40000297-5710"
+    ]
   },
   {
     "id": "review-friend-request",
@@ -2116,10 +3448,16 @@
     "flow": 6,
     "order": 1320,
     "route": "/(parent)/review-friend-request",
-    "parentIds": ["friend-requests"],
+    "parentIds": [
+      "friend-requests"
+    ],
     "aliases": [],
-    "patterns": ["review-friend-request"],
-    "figmaNodes": ["40000211-6467"]
+    "patterns": [
+      "review-friend-request"
+    ],
+    "figmaNodes": [
+      "40000211-6467"
+    ]
   },
   {
     "id": "friend-decision",
@@ -2127,14 +3465,22 @@
     "flow": 6,
     "order": 1330,
     "route": "/(parent)/friend-decision",
-    "parentIds": ["review-friend-request"],
-    "aliases": ["friend-request-approved", "friend-request-declined"],
+    "parentIds": [
+      "review-friend-request"
+    ],
+    "aliases": [
+      "friend-request-approved",
+      "friend-request-declined"
+    ],
     "patterns": [
       "friend-decision",
       "friend-request-approved",
       "friend-request-declined"
     ],
-    "figmaNodes": ["40000211-6616", "40000211-6628"]
+    "figmaNodes": [
+      "40000211-6616",
+      "40000211-6628"
+    ]
   },
   {
     "id": "safety-center",
@@ -2142,9 +3488,23 @@
     "flow": 6,
     "order": 1340,
     "route": "/(parent)/settings-safety-center",
-    "parentIds": ["parent-settings"],
-    "aliases": ["safety", "safety-centre", "safety-talk"],
-    "patterns": ["safety-center", "safety-centre", "safety-talk"],
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "safety",
+      "safety-centre",
+      "safety-talk",
+      "sos-safety-alerts",
+      "parent-safety-center"
+    ],
+    "patterns": [
+      "safety-center",
+      "safety-centre",
+      "safety-talk",
+      "sos-safety-alerts",
+      "parent-safety-center"
+    ],
     "figmaNodes": [
       "40002650-12418",
       "40002651-12402",
@@ -2158,9 +3518,14 @@
     "flow": 6,
     "order": 1350,
     "route": "/(parent)/safety-review",
-    "parentIds": ["safety-center", "flagged-conversations"],
+    "parentIds": [
+      "safety-center",
+      "flagged-conversations"
+    ],
     "aliases": [],
-    "patterns": ["safety-review"]
+    "patterns": [
+      "safety-review"
+    ]
   },
   {
     "id": "flagged-conversations",
@@ -2168,10 +3533,23 @@
     "flow": 6,
     "order": 1360,
     "route": "/(parent)/settings-flagged-conversations",
-    "parentIds": ["safety-center"],
-    "aliases": ["flagged-conversation", "flagged"],
-    "patterns": ["flagged-conversations", "flagged-conversation", "flagged"],
-    "figmaNodes": ["40002611-12461"]
+    "parentIds": [
+      "safety-center"
+    ],
+    "aliases": [
+      "flagged-conversation",
+      "flagged",
+      "safety-flagged"
+    ],
+    "patterns": [
+      "flagged-conversations",
+      "flagged-conversation",
+      "flagged",
+      "safety-flagged"
+    ],
+    "figmaNodes": [
+      "40002611-12461"
+    ]
   },
   {
     "id": "restricted-topics",
@@ -2179,9 +3557,18 @@
     "flow": 6,
     "order": 1370,
     "route": "/(parent)/settings-restricted-topics",
-    "parentIds": ["safety-center"],
-    "aliases": ["avoid-topics"],
-    "patterns": ["restricted-topics", "avoid-topics"],
+    "parentIds": [
+      "safety-center"
+    ],
+    "aliases": [
+      "avoid-topics",
+      "safety-restricted-topics"
+    ],
+    "patterns": [
+      "restricted-topics",
+      "avoid-topics",
+      "safety-restricted-topics"
+    ],
     "figmaNodes": [
       "40002718-16925",
       "40002718-17076",
@@ -2200,10 +3587,23 @@
     "flow": 6,
     "order": 1380,
     "route": "/(parent)/settings-sensitive-topics",
-    "parentIds": ["safety-center"],
-    "aliases": ["care-topics"],
-    "patterns": ["sensitive-topics", "care-topics"],
-    "figmaNodes": ["40002718-17481", "40002718-17521", "40002718-17565"]
+    "parentIds": [
+      "safety-center"
+    ],
+    "aliases": [
+      "care-topics",
+      "safety-sensitive-topics"
+    ],
+    "patterns": [
+      "sensitive-topics",
+      "care-topics",
+      "safety-sensitive-topics"
+    ],
+    "figmaNodes": [
+      "40002718-17481",
+      "40002718-17521",
+      "40002718-17565"
+    ]
   },
   {
     "id": "emergency-contacts",
@@ -2211,10 +3611,25 @@
     "flow": 6,
     "order": 1390,
     "route": "/(parent)/emergency-contacts",
-    "parentIds": ["safety-center"],
-    "aliases": ["emergency-contact", "/(parent)/settings-emergency-contact"],
-    "patterns": ["emergency-contacts", "emergency-contact"],
-    "figmaNodes": ["40002426-12486"]
+    "parentIds": [
+      "safety-center"
+    ],
+    "aliases": [
+      "emergency-contact",
+      "/(parent)/settings-emergency-contact",
+      "ps-notfallkontakte-clean-header",
+      "add-contact-form"
+    ],
+    "patterns": [
+      "emergency-contacts",
+      "emergency-contact",
+      "ps-notfallkontakte",
+      "notfallkontakte",
+      "add-contact-form"
+    ],
+    "figmaNodes": [
+      "40002426-12486"
+    ]
   },
   {
     "id": "safe-places",
@@ -2222,10 +3637,21 @@
     "flow": 6,
     "order": 1400,
     "route": "/(parent)/safe-places",
-    "parentIds": ["safety-center"],
-    "aliases": [],
-    "patterns": ["safe-places"],
-    "figmaNodes": ["40002718-17998", "40002718-18096", "40002718-18170"]
+    "parentIds": [
+      "safety-center"
+    ],
+    "aliases": [
+      "parent-safe-places"
+    ],
+    "patterns": [
+      "safe-places",
+      "parent-safe-places"
+    ],
+    "figmaNodes": [
+      "40002718-17998",
+      "40002718-18096",
+      "40002718-18170"
+    ]
   },
   {
     "id": "add-safe-place",
@@ -2233,10 +3659,18 @@
     "flow": 6,
     "order": 1410,
     "route": "/(parent)/add-safe-place",
-    "parentIds": ["safe-places"],
+    "parentIds": [
+      "safe-places"
+    ],
     "aliases": [],
-    "patterns": ["add-safe-place"],
-    "figmaNodes": ["40002718-18280", "40002718-18374", "40002718-18406"]
+    "patterns": [
+      "add-safe-place"
+    ],
+    "figmaNodes": [
+      "40002718-18280",
+      "40002718-18374",
+      "40002718-18406"
+    ]
   },
   {
     "id": "safe-place-added",
@@ -2244,9 +3678,13 @@
     "flow": 6,
     "order": 1420,
     "route": "/(parent)/safe-place-added",
-    "parentIds": ["add-safe-place"],
+    "parentIds": [
+      "add-safe-place"
+    ],
     "aliases": [],
-    "patterns": ["safe-place-added"]
+    "patterns": [
+      "safe-place-added"
+    ]
   },
   {
     "id": "weather-place",
@@ -2254,7 +3692,9 @@
     "flow": 6,
     "order": 1430,
     "route": "/(parent)/weather-place",
-    "parentIds": ["safe-places"],
+    "parentIds": [
+      "safe-places"
+    ],
     "aliases": [
       "weather",
       "sunny",
@@ -2272,13 +3712,15 @@
       "rain",
       "heavy-rain",
       "foggy",
-      "hail"
+      "hail",
+      "parent-weather-place"
     ],
     "patterns": [
       "weather-place",
       "tropical-storm",
       "partly-cloudy",
-      "heavy-rain"
+      "heavy-rain",
+      "parent-weather-place"
     ],
     "figmaNodes": [
       "40002778-12705",
@@ -2305,9 +3747,21 @@
     "flow": 6,
     "order": 1440,
     "route": "/(parent)/security-settings",
-    "parentIds": ["parent-settings"],
-    "aliases": ["parent-security", "/(parent)/settings-security"],
-    "patterns": ["security-settings", "parent-security"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "parent-security",
+      "/(parent)/settings-security",
+      "security-change-pin",
+      "change-pin-screen"
+    ],
+    "patterns": [
+      "security-settings",
+      "parent-security",
+      "security-change-pin",
+      "change-pin-screen"
+    ]
   },
   {
     "id": "parental-consent",
@@ -2315,9 +3769,18 @@
     "flow": 6,
     "order": 1450,
     "route": "/(parent)/settings-parental-consent",
-    "parentIds": ["parent-settings"],
-    "aliases": [],
-    "patterns": ["parental-consent"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "parent-consent",
+      "parent-privacy-consent"
+    ],
+    "patterns": [
+      "parental-consent",
+      "parent-consent",
+      "parent-privacy-consent"
+    ]
   },
   {
     "id": "avatar-photo-consent",
@@ -2325,9 +3788,13 @@
     "flow": 6,
     "order": 1460,
     "route": "/(parent)/settings-avatar-photo-consent",
-    "parentIds": ["parental-consent"],
+    "parentIds": [
+      "parental-consent"
+    ],
     "aliases": [],
-    "patterns": ["avatar-photo-consent"]
+    "patterns": [
+      "avatar-photo-consent"
+    ]
   },
   {
     "id": "family-ai-transfer",
@@ -2335,9 +3802,13 @@
     "flow": 6,
     "order": 1470,
     "route": "/(parent)/settings-family-ai-transfer",
-    "parentIds": ["parental-consent"],
+    "parentIds": [
+      "parental-consent"
+    ],
     "aliases": [],
-    "patterns": ["family-ai-transfer"]
+    "patterns": [
+      "family-ai-transfer"
+    ]
   },
   {
     "id": "your-data",
@@ -2345,9 +3816,23 @@
     "flow": 6,
     "order": 1480,
     "route": "/(parent)/settings-your-data",
-    "parentIds": ["parent-settings"],
-    "aliases": ["gdpr", "privacy"],
-    "patterns": ["your-data"]
+    "parentIds": [
+      "parent-settings"
+    ],
+    "aliases": [
+      "gdpr",
+      "privacy",
+      "parent-your-data",
+      "deine-daten-top",
+      "deine-daten-scrolled",
+      "parent-owndata-history-page"
+    ],
+    "patterns": [
+      "your-data",
+      "parent-your-data",
+      "deine-daten",
+      "parent-owndata"
+    ]
   },
   {
     "id": "delete-account",
@@ -2355,9 +3840,16 @@
     "flow": 6,
     "order": 1490,
     "route": "/(parent)/delete-account",
-    "parentIds": ["your-data"],
-    "aliases": [],
-    "patterns": ["delete-account"],
+    "parentIds": [
+      "your-data"
+    ],
+    "aliases": [
+      "parent-account-deletion-ui"
+    ],
+    "patterns": [
+      "delete-account",
+      "parent-account-deletion"
+    ],
     "figmaNodes": [
       "40002718-14895",
       "40002718-14955",
@@ -2372,8 +3864,12 @@
     "flow": 6,
     "order": 1500,
     "route": "/(public)/account-deleted",
-    "parentIds": ["delete-account"],
+    "parentIds": [
+      "delete-account"
+    ],
     "aliases": [],
-    "patterns": ["account-deleted"]
+    "patterns": [
+      "account-deleted"
+    ]
   }
 ]

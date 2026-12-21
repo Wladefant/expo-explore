@@ -45,11 +45,115 @@ function screensByRun(value: unknown) {
   return result;
 }
 
+const STRIP_PREFIX_RE =
+  /^(?:(?:20\d{2}-\d{2}-\d{2}|20\d{6}t\d{6}z?|[a-f0-9]{8}|b\d+(?:p\d+[a-z]?)?|batch\d+|s\d+[a-z]?|step-?\d+[a-z]?|a\d+[a-z]?|p\d+[a-z]?|\d+(?:[a-z]\d*)?|pr\d+|issue\d+|owner\d+|pf|phone-dev|private-dev|dev|qa|revyl|local|live|native|original|verified|verify|fresh|clean|phone|tablet|wave\d+[a-z]?|alert|cycle|c\d+|w\d+[a-z]?|interim|before|after|screen|de|en|german|english|tabs|parked|settled|back-to|returned-to|heylolo)-)+/;
+
+export function readHistoryAliases(value: unknown): Record<string, string> {
+  const root = record(value);
+  const aliases: Record<string, string> = {};
+  for (const table of [root.canonicalIdByRawId, root.screenAliases]) {
+    if (!table || typeof table !== "object" || Array.isArray(table)) continue;
+    for (const [rawId, canonicalId] of Object.entries(record(table))) {
+      if (typeof canonicalId === "string" && canonicalId.trim()) {
+        aliases[rawId] = canonicalId.trim();
+        aliases[rawId.toLowerCase()] = canonicalId.trim();
+      }
+    }
+  }
+  const screens = root.screens;
+  if (screens && typeof screens === "object" && !Array.isArray(screens)) {
+    for (const [canonicalId, captures] of Object.entries(record(screens))) {
+      aliases[canonicalId] = canonicalId;
+      aliases[canonicalId.toLowerCase()] = canonicalId;
+      if (!Array.isArray(captures)) continue;
+      for (const entry of captures) {
+        const sourceName = label(record(entry).sourceName);
+        if (sourceName) {
+          aliases[sourceName] = canonicalId;
+          aliases[sourceName.toLowerCase()] = canonicalId;
+        }
+      }
+    }
+  }
+  return aliases;
+}
+
+export function resolveCanonicalScreenId(
+  rawId: string,
+  aliases: Readonly<Record<string, string>>,
+): string {
+  const trimmed = rawId.trim();
+  if (!trimmed) return rawId;
+  const lower = trimmed.toLowerCase();
+  if (aliases[trimmed]) return aliases[trimmed];
+  if (aliases[lower]) return aliases[lower];
+  const stem = lower
+    .replaceAll("\\", "/")
+    .split("/")
+    .pop()!
+    .replace(/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/, "")
+    .replace(/--\d+$/, "");
+  const normalized = stem.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (aliases[normalized]) return aliases[normalized];
+  const stripped = normalized.replace(STRIP_PREFIX_RE, "").replace(/-t\d+$/, "");
+  if (aliases[stripped]) return aliases[stripped];
+  for (let end = stripped.lastIndexOf("-"); end > 0; end = stripped.lastIndexOf("-", end - 1)) {
+    const candidate = stripped.slice(0, end);
+    if (aliases[candidate]) return aliases[candidate];
+  }
+  return trimmed;
+}
+
 export function readHistory(value: unknown): Revision[] {
-  const runs = Array.isArray(value) ? value : record(value).runs;
+  const root = record(value);
+  const runs = Array.isArray(value) ? value : root.runs;
   if (!Array.isArray(runs)) return [];
-  const indexed = screensByRun(record(value).screenRevisions);
+  const indexed = screensByRun(root.screenRevisions);
   const rows: Revision[] = [];
+  const screensMap = root.screens;
+  if (screensMap && typeof screensMap === "object" && !Array.isArray(screensMap)) {
+    const runById = new Map<string, Record<string, unknown>>();
+    for (const item of runs) {
+      const run = record(item);
+      const runId = label(run.id, run.runId);
+      if (runId) runById.set(runId, run);
+    }
+    const titleById = new Map<string, string>();
+    if (Array.isArray(root.screenMap)) {
+      for (const entry of root.screenMap) {
+        const s = record(entry);
+        const id = label(s.id);
+        const title = label(s.title);
+        if (id && title) titleById.set(id, title);
+      }
+    }
+    for (const [canonicalId, captures] of Object.entries(record(screensMap))) {
+      if (!Array.isArray(captures)) continue;
+      for (const item of captures) {
+        const capture = record(item);
+        const runId = label(capture.run, capture.runId);
+        const run = runById.get(runId);
+        if (!run) continue;
+        const sha = label(run.sha, run.commitSha, run.gitCommit, run.commit, runId);
+        if (!sha) continue;
+        const changedScreens = Array.isArray(run.changedScreens) ? run.changedScreens : [];
+        rows.push({
+          id: canonicalId,
+          sha,
+          run: runId,
+          name: titleById.get(canonicalId) || label(capture.title, capture.name, canonicalId),
+          product: label(run.product, run.app, run.appName, "App"),
+          branch: label(run.branch),
+          pr: label(run.pr, run.prNumber, record(run.pullRequest).number).replace(/^#/, ""),
+          date: label(run.date, run.createdAt, run.capturedAt, run.timestamp),
+          poster: media(capture.poster, capture.screenshotUrl, capture.screenshot),
+          video: media(capture.clip, capture.videoUrl, capture.video),
+          changed: capture.changed === true || changedScreens.includes(canonicalId),
+        });
+      }
+    }
+    return rows.sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));
+  }
   for (const item of runs) {
     const run = record(item);
     const sha = label(run.sha, run.commitSha, run.gitCommit, run.commit, run.id);

@@ -1,7 +1,7 @@
 import { isHeyLoLo } from "../../../../atlas-service/topology.mjs";
 import { withScreenshotScreens } from "../../utils/screenshot-screens";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { clearedFilters, clearedPair, clearedScreen, groupsFor, readHistory, revisionKeys, type Revision, type useHistoryQuery } from "../../hooks/history";
+import { clearedFilters, clearedPair, clearedScreen, groupsFor, readHistory, readHistoryAliases, resolveCanonicalScreenId, revisionKeys, type Revision, type useHistoryQuery } from "../../hooks/history";
 import type { ViewerWorkspace } from "../../utils/build-diff";
 import { artifactUrl, indexMap, type MapIndex, type ExploreMap } from "../../utils/model";
 import { primaryScreenshotForScreen } from "../../utils/screen-images";
@@ -66,16 +66,27 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [remote,setRemote] = useState<Revision[]>();
+  const [aliases,setAliases] = useState<Record<string,string>>({});
+  const screen = query.get("screen"), app = query.get("app");
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
     const controller = new AbortController();
-    const embedded = readHistory((window as Window & {__EXPO_EXPLORE_HISTORY__?: unknown}).__EXPO_EXPLORE_HISTORY__);
-    if (embedded.length) setRemote(embedded);
-    else fetch("/api/history", {signal: controller.signal})
-      .then(response => response.ok ? response.json() : null)
-      .then(value => setRemote(readHistory(value)))
-      .catch(() => { if (!controller.signal.aborted) setRemote([]); });
+    const embeddedRaw = (window as Window & {__EXPO_EXPLORE_HISTORY__?: unknown}).__EXPO_EXPLORE_HISTORY__;
+    const embedded = readHistory(embeddedRaw);
+    if (embedded.length) {
+      setRemote(embedded);
+      setAliases(readHistoryAliases(embeddedRaw));
+    } else {
+      const historyEndpoint = screen ? `/api/history?screen=${encodeURIComponent(screen)}` : "/api/history";
+      fetch(historyEndpoint, {signal: controller.signal})
+        .then(response => response.ok ? response.json() : null)
+        .then(value => {
+          setRemote(readHistory(value));
+          setAliases(readHistoryAliases(value));
+        })
+        .catch(() => { if (!controller.signal.aborted) setRemote([]); });
+    }
     return () => { controller.abort(); element.close(); };
   }, []);
   const rows = useMemo(() => {
@@ -89,14 +100,17 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
     }
     const key = (run: string, id: string) => JSON.stringify([run, id]);
     const local = new Map<string, Revision>();
-    const product = remote?.find(row => row.run === map.run.id)?.product || map.run.bundleId || map.run.name;
+    const product = remote?.find(row => row.run === map.run.id)?.product
+      || (isHeyLoLo(map) ? remote?.[0]?.product : undefined)
+      || map.run.bundleId || map.run.name;
     for (const {run, screens, index, buildId} of builds) {
       const videos = new Map([...index.artifacts.values()].filter(a => a.kind === "video").map(a => [a.path, a]));
       for (const screen of screens) {
+        const canonicalId = resolveCanonicalScreenId(screen.id, aliases);
         const clip = screen.clips?.at(-1);
-        local.set(key(run.id, screen.id), {
+        local.set(key(run.id, canonicalId), {
           product, run: run.id, sha: run.build.gitCommit || run.id, date: run.createdAt,
-          branch: "", pr: "", id: screen.id, name: screenLabel(screen, index),
+          branch: "", pr: "", id: canonicalId, name: screenLabel(screen, index),
           poster: artifactUrl(primaryScreenshotForScreen(screen, index), buildId) ?? "",
           video: clip ? artifactUrl(videos.get(clip.src), buildId) ?? "" : "",
           changed: !buildId && !!changed?.has(screen.id),
@@ -115,21 +129,23 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
     });
     if (!remote?.length || isHeyLoLo(map)) rows.push(...local.values());
     return rows.sort((a,b) => Date.parse(a.date) - Date.parse(b.date));
-  }, [remote,map,index,workspace,changed]);
+  }, [remote,aliases,map,index,workspace,changed]);
   const filtersKey = new URLSearchParams(Object.keys(clearedFilters).map(key => [key, query.get(key) ?? ""])).toString();
   const groups = useMemo(() => groupsFor(rows,new URLSearchParams(filtersKey)), [rows,filtersKey]);
   const summary = useMemo(() => {
     const matches = groups.flat();
     return `${groups.length} screens · ${new Set(matches.map(row => row.run)).size} runs · ${matches.length.toLocaleString()} revisions`;
   }, [groups]);
-  const screen = query.get("screen"), app = query.get("app");
   // Filters find a screen. Keep its full history available even when searching for a single SHA.
   const selected = useMemo(() => {
     if (!screen) return undefined;
-    const product = app || rows.find(row => row.id === screen && row.run === map.run.id)?.product || rows.find(row => row.id === screen)?.product;
-    const revisions = rows.filter(row => row.id === screen && row.product === product);
+    const targetId = resolveCanonicalScreenId(screen, aliases);
+    const product = app
+      || rows.find(row => row.id === targetId && row.run === map.run.id)?.product
+      || rows.find(row => row.id === targetId)?.product;
+    const revisions = rows.filter(row => row.id === targetId && (!product || row.product === product));
     return revisions.length ? revisions : undefined;
-  }, [screen,app,rows,map.run.id]);
+  }, [screen,app,aliases,rows,map.run.id]);
   const keys = revisionKeys(selected ?? []);
   const first = keys.indexOf(query.get("runA") ?? "");
   const second = keys.indexOf(query.get("runB") ?? "");

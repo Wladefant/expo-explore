@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readHistory, groupsFor, revisionKeys, historyUrl, windowRange } from "../../viewer/src/hooks/history.ts";
+import { readHistory, readHistoryAliases, resolveCanonicalScreenId, groupsFor, revisionKeys, historyUrl, windowRange } from "../../viewer/src/hooks/history.ts";
 
 const screen = { id:"home", name:"Welcome", changed:true, clips:[{url:"/sample.mp4"}] };
 const run = { product:"Demo", branch:"release", pr:42, sha:"abc123", screens:[screen] };
@@ -32,4 +32,42 @@ test("history links preserve report location and encode screen names", () => {
 test("large filmstrips only mount the viewport and overscan", () => {
   assert.deepEqual(windowRange(1000,50000,500,100),[498,507]);
   assert.deepEqual(windowRange(3,0,500,100),[0,3]);
+});
+
+test("Atlas v2 history resolves batch-prefixed raw IDs to canonical multi-run revisions", () => {
+  const atlasPayload = {
+    schema: 1,
+    runs: [
+      { id: "run-1", timestamp: "2026-12-01T00:00:00.000Z", commit: "aaaa1111", branch: "main", changedScreens: ["explorer"] },
+      { id: "run-2", timestamp: "2026-12-10T00:00:00.000Z", commit: "bbbb2222", branch: "main", changedScreens: ["explorer", "collections"] },
+    ],
+    screenMap: [
+      { id: "explorer", title: "Explorer" },
+      { id: "collections", title: "Collections" },
+    ],
+    screens: {
+      explorer: [
+        { run: "run-1", name: "explorer", sourceName: "14a_explorer", poster: "/blobs/sha256/1111.webp" },
+        { run: "run-2", name: "explorer", sourceName: "b10-01a-explorer-listening", poster: "/blobs/sha256/2222.webp" },
+      ],
+      collections: [
+        { run: "run-2", name: "collections", sourceName: "b10-02a-stories-pill-miss", poster: "/blobs/sha256/3333.webp" },
+      ],
+    },
+    canonicalIdByRawId: {
+      "explorer-mode": "explorer",
+      "b10-01a-explorer-listening": "explorer",
+      "b10-02a-stories-pill-miss": "collections",
+    },
+  };
+  const rows = readHistory(atlasPayload);
+  const aliases = readHistoryAliases(atlasPayload);
+  assert.equal(rows.length, 3);
+  assert.equal(resolveCanonicalScreenId("b10-01a-explorer-listening", aliases), "explorer");
+  assert.equal(resolveCanonicalScreenId("batch99-04b-explorer-listening", aliases), "explorer");
+  assert.equal(resolveCanonicalScreenId("b10-02a-stories-pill-miss", aliases), "collections");
+  const explorerRevs = rows.filter(row => row.id === resolveCanonicalScreenId("b10-01a-explorer-listening", aliases));
+  assert.equal(explorerRevs.length, 2);
+  assert.equal(explorerRevs[0].name, "Explorer");
+  assert.equal(explorerRevs[1].poster, "/blobs/sha256/2222.webp");
 });
