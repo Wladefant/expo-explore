@@ -677,7 +677,7 @@ async function readAtlasHistory(
       }
     }
     const registerRaw = (raw?: string | null) => {
-      if (!raw) return;
+      if (!raw || Object.hasOwn(parsed.screens ?? {}, raw)) return;
       const match = resolver.resolveScreen(raw);
       if (match) canonicalIdByRawId[raw] = match.id;
     };

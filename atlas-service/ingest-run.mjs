@@ -1,4 +1,5 @@
-import { canonicalCapture } from "./screen-resolver.mjs";
+import { walk } from "../adapters/files.mjs";
+import { resolveAdapter } from "../adapters/registry.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -15,17 +16,6 @@ import {
 } from "./store.mjs";
 
 const str = { type: "string" };
-function* walk(dir, prefix = "") {
-  for (const name of fs.readdirSync(dir).sort()) {
-    const file = path.join(dir, name),
-      s = stat(file);
-    if (s.isDirectory()) yield* walk(file, prefix + name + "/");
-    else {
-      check(s.isFile(), "unsafe input " + file);
-      yield prefix + name;
-    }
-  }
-}
 function convert(input, out, clip) {
   const settings = clip
     ? [
@@ -64,6 +54,7 @@ function convert(input, out, clip) {
 await run(
   {
     phone: { type: "boolean" },
+    adapter: str,
     input: str,
     id: str,
     timestamp: str,
@@ -89,29 +80,8 @@ await run(
           dir !== fs.realpathSync(root),
         "overlap",
       );
-    const native = fs.existsSync(path.join(input, "export-manifest.json"));
-    const files = [...walk(input)];
-    const manifest = native
-      ? read(path.join(input, "export-manifest.json"))
-      : null;
-    if (native) {
-      const latest = read(path.join(input, "agent/latest.json"));
-      check(
-        latest.commit_sha === manifest.source_sha &&
-          latest.provenance_verified === true &&
-          latest.provenance_status === "verified_git_tree",
-        "unverified evidence source",
-      );
-      check(
-        manifest.contract === "heylolo-evidence.native-export.v1" &&
-          manifest.native_workspace_valid === true &&
-          manifest.files?.["explore/catalog.json"] &&
-          manifest.files["agent/latest.json"] &&
-          Object.keys(manifest.files).length === files.length - 1,
-        "invalid native export",
-      );
-      check(!v.commit || v.commit === manifest.source_sha, "commit mismatch");
-    }
+    const adapter = resolveAdapter(v.adapter);
+    const { entries, stage: stageRun, sourceSha } = await adapter.ingestRun(input, v);
     const { id } = v;
     const metadata = v["pull-request"] ? read(v["pull-request"]) : {};
     const number = metadata.number ?? v.pr;
@@ -121,8 +91,8 @@ await run(
     check(!v.pr || Number(v.pr) === pr, "PR mismatch");
     const branch = metadata.head?.ref ?? v["head-branch"] ?? v.branch ?? null;
     const headSha = metadata.head?.sha ?? v["head-sha"];
-    const repository = metadata.repository ?? metadata.base?.repo?.full_name ?? v.repository ?? "Wladefant/heylolo-app";
-    check(/^[\w.-]+\/[\w.-]+$/.test(repository), "invalid repository");
+    const repository = metadata.repository ?? metadata.base?.repo?.full_name ?? v.repository ?? adapter.defaultRepository;
+    check(repository && /^[\w.-]+\/[\w.-]+$/.test(repository), "invalid repository");
     const prTitle = metadata.title ?? v["pr-title"] ?? "";
     const baseBranch = metadata.base?.ref ?? v["base-branch"] ?? null;
     for (const field of [branch, baseBranch, prTitle])
@@ -132,7 +102,7 @@ await run(
       "invalid or duplicate id",
     );
     const timestamp = new Date(v.timestamp).toISOString();
-    const commit = manifest?.source_sha ?? v.commit ?? headSha;
+    const commit = sourceSha ?? v.commit ?? headSha;
     check(!headSha || headSha === commit, "head SHA mismatch");
     check(/^[a-f0-9]{7,64}$/.test(commit ?? ""), "invalid commit");
     const stage = fs.mkdtempSync(path.join(runs, ".ingest-"));
@@ -162,68 +132,10 @@ await run(
       return "/blobs/sha256/" + key;
     }
     try {
-      if (native)
-        for (const file of files) {
-          if (file === "export-manifest.json") continue;
-          check(
-            manifest.files[file] && /^(agent|explore)\//.test(file),
-            "unexpected export file " + file,
-          );
-          await save(
-            path.join(input, file),
-            file,
-            ".bin",
-            manifest.files[file],
-          );
-        }
-      let product;
       const screens = [];
-      if (v.phone) {
-        check(!native && !v.media, "expected standalone phone map");
-        const { ExploreStore, validateMap } = await import("../dist/map/store.js");
-        const source = new ExploreStore(input);
-        const map = await source.read();
-        check(map.run.controller === "wda" && map.run.status === "complete" &&
-          map.run.id === id && map.run.build.gitCommit === commit &&
-          map.run.createdAt === timestamp && map.screens.length, "invalid phone run");
-        product = map.run.bundleId;
-        const allowed = new Set(files);
-        for (const artifact of map.artifacts) {
-          check(/^artifacts\/(screenshots|videos)\/[a-zA-Z0-9_-]+\.(webp|mp4)$/.test(artifact.path) &&
-            allowed.has(artifact.path), "invalid phone media");
-        }
-        check(!(await validateMap(map, source)).length, "invalid phone map");
-        const urls = new Map();
-        for (const artifact of map.artifacts) {
-          const file = artifact.path;
-          urls.set(file, await save(path.join(input, file), file, path.extname(file), artifact));
-        }
-        for (const screen of map.screens) {
-          const clip = screen.clips?.at(-1);
-          const obs = map.observations.find(o => o.id === screen.observationIds.at(-1));
-          const poster = urls.get(map.artifacts.find(a => a.id === obs?.screenshotArtifactId)?.path);
-          check(poster && (!clip || urls.has(clip.src)), "missing phone media");
-          screens.push({ name: screen.id, title: screen.title, route: screen.route, poster, ...(clip && { clip: urls.get(clip.src) }) });
-        }
-        await save(source.mapPath, "screen-map.json", ".bin");
-        if (files.includes("history.json")) await save(path.join(input, "history.json"), "history.json", ".bin");
-      }
-      const groups = new Map();
-      for (const file of v.phone ? [] : walk(media)) {
-        if (!/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)) continue;
-        const source = path.join(media, file);
-        const name = file.replace(/\.[^.]+$/, "");
-        const kind = /\.(mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)
-          ? "video"
-          : "still";
-        const group = groups.get(name) ?? {};
-        check(!group[kind], "ambiguous screen " + name);
-        group[kind] = source;
-        groups.set(name, group);
-      }
-      for (const [name, { video, still }] of groups) {
-        const screen = { name };
-
+      const details = await stageRun({ id, commit, timestamp, repository, save, screens });
+      for (const { capture, video, still } of entries) {
+        const screen = { ...capture };
         for (const clip of [false, true]) {
           if (clip && !video) continue;
           const ext = clip ? ".mp4" : ".webp";
@@ -249,9 +161,9 @@ await run(
         pr,
         repository,
         ...(pr && { prTitle, baseBranch, headBranch: branch, headSha: commit }),
-        native,
-        ...(v.phone && { map: "screen-map.json", product }),
-        screens: screens.map(screen => canonicalCapture(screen, product, repository)),
+        ...details,
+        surfaceType: adapter.surfaceType,
+        screens: screens.map(screen => adapter.capture(screen, { product: details.product, repository })),
       };
       write(path.join(stage, "run.json"), record);
       fs.chmodSync(stage, 0o755);

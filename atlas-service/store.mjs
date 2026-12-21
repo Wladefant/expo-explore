@@ -1,4 +1,5 @@
-import { canonicalCapture, screenMap } from "./screen-resolver.mjs";
+import { historyCapture } from "../adapters/registry.mjs";
+import { screenMap } from "./screen-resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -73,13 +74,13 @@ export function publish({ root, runs }, list) {
   // Rebuild from capture order, including late arrivals and retention changes.
   const bases = new Map();
   const scope = (r, branch) => JSON.stringify([
-    r.repository ?? "Wladefant/heylolo-app", r.product, r.map, !!r.native, branch,
+    r.repository ?? "Wladefant/heylolo-app", r.surfaceType ?? "mobile", r.product, r.map, !!r.native, branch,
   ]);
   const runGroups = new Map();
   for (const run of list) {
     const groups = new Map();
     for (const capture of run.screens) {
-      const screen = canonicalCapture(capture, run.product, run.repository);
+      const screen = historyCapture(capture, run.product, run.repository);
       if (!groups.has(screen.name)) groups.set(screen.name, []);
       groups.get(screen.name).push({ run: run.id, ...screen });
     }
@@ -100,8 +101,9 @@ export function publish({ root, runs }, list) {
     const groups = runGroups.get(meta.id);
     const changedScreens = [];
     for (const [name, captures] of groups) {
-      if (!sameCaptures(previous.get(name), captures)) changedScreens.push(name);
-      previous.set(name, captures);
+      const key = JSON.stringify([meta.repository, meta.product, meta.surfaceType ?? "mobile", name]);
+      if (!sameCaptures(previous.get(key), captures)) changedScreens.push(name);
+      previous.set(key, captures);
       if (!chains.has(name)) chains.set(name, []);
       for (const capture of captures) chains.get(name).push(capture);
       if (meta.map === "screen-map.json") {

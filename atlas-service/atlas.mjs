@@ -3,6 +3,7 @@ import { topology } from "./topology.mjs";
 const $ = (selector) => document.querySelector(selector);
 const stage = $("main"),
   world = $("#world"),
+  surface = $("#surface"),
   picker = $("select"),
   status = $("[role=status]");
 const mini = $("canvas"),
@@ -88,6 +89,11 @@ async function load() {
         ),
     );
   }
+  const types = new Set();
+  for (const chain of chains.values())
+    for (const row of chain) types.add(row.surfaceType ?? "mobile");
+  surface.hidden = types.size < 2;
+  for (const type of types) surface.add(new Option(type[0].toUpperCase() + type.slice(1), type));
   const pending = [...runs].filter(
     ([, r]) => !r.transitions && (r.map || r.catalogPath),
   );
@@ -140,6 +146,12 @@ function inspect(name, chain, current) {
         });
       else media.alt = name;
       media.src = row.clip || row.poster;
+      if (row.surfaceType === "web") {
+        const bar = element("span", "•••   " + row.routeOrUrl + (row.viewport
+          ? " · " + row.viewport.width + "×" + row.viewport.height : ""));
+        bar.className = "browser-bar";
+        fig.append(bar);
+      }
       fig.append(
         element(
           "figcaption",
@@ -275,7 +287,13 @@ function render() {
     const current = picker.value
       ? chain.find((r) => r.run === picker.value)
       : chain.at(-1);
-    if (current) screens.push({ id, title:current.title, route:current.route, current, chain });
+    if (surface.value && (current?.surfaceType ?? "mobile") !== surface.value) continue;
+    if (current) {
+      const project = runs.get(current.run).repository;
+      const revisions = current.surfaceType === "web"
+        ? chain.filter(row => runs.get(row.run).repository === project) : chain;
+      screens.push({ id, title:current.title, route:current.route, surfaceType:current.surfaceType, current, chain:revisions });
+    }
   }
   const graph = topology(
     screens,
@@ -345,7 +363,7 @@ function render() {
     : "No captures available for this run";
   fit();
 }
-picker.onchange = render;
+surface.onchange = picker.onchange = render;
 load().catch(() => {
   status.textContent = "History unavailable. Reload to try again.";
 });

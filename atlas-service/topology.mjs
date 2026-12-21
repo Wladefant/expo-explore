@@ -22,6 +22,7 @@ const flows = [
     /paywall|subscri|safety|gdpr|privacy|premium|trial|upgrade|downgrade|delete account|cancel complete|restricted topic|flagged/,
   ],
   ["Other captures", /./],
+  ["Web pages", /./],
 ];
 
 function classify(screen) {
@@ -32,6 +33,8 @@ function classify(screen) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+  if (screen.surfaceType && screen.surfaceType !== "mobile")
+    return { id: screen.id, name, lane: screen.surfaceType === "web" ? 7 : 6, hub: false };
   const lane =
     [5, 0, 4, 2, 3, 1].find((i) => flows[i][1].test(name)) ??
     (name.includes("child") ? 1 : 6);
@@ -48,6 +51,7 @@ function classify(screen) {
 }
 
 export function isHeyLoLo(map) {
+  if (map.run.platform === "web") return false;
   return (
     /heylolo|elumi/i.test([map.run.bundleId, map.run.name].join(" ")) ||
     map.screens.some((s) =>
@@ -93,7 +97,7 @@ export function topology(screens, connections, width, height) {
         label: flows[i][0],
         first: !col,
       });
-      if (i === 6) continue;
+      if (i >= 6) continue;
       if (i === 4 && node.id === gate) link(home, gate);
       else if (i === 4 && node.id === dashboard) link(gate ?? home, dashboard);
       else if (i === 5)

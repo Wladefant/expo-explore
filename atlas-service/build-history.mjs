@@ -10,7 +10,7 @@ await run({ unresolved: { type: "boolean" } }, (store, options) => {
   const unresolved = [];
   for (const { id, product, repository, screens } of list) {
     for (const capture of screens) {
-      if (!canonicalCapture(capture, product, repository).sourceName)
+      if ((!capture.surfaceType || capture.surfaceType === "mobile") && !canonicalCapture(capture, product, repository).sourceName)
         unresolved.push({ run: id, name: capture.name });
     }
   }
