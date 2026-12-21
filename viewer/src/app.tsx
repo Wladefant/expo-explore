@@ -1,6 +1,8 @@
 import { isHeyLoLo } from "../../atlas-service/topology.mjs";
 import { HistoryTimeline } from "./components/views/history-timeline";
-import { clearedScreen, useHistoryQuery } from "./hooks/history";
+import { isBatchScreen } from "../../atlas-service/screen-resolver.mjs";
+import { RevisionComparison } from "./components/compare/revision-comparison";
+import { clearedScreen, useHistoryQuery, useViewerHistory, revisionsFor } from "./hooks/history";
 import { appearanceLabel, appearanceOptions, appearanceScope, filterComparisonAppearance, filterMapAppearance, filterReviewAppearance, rememberAppearance, rememberedAppearance, type Appearance } from "./utils/appearance";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -34,7 +36,7 @@ import {
   type ViewerBuild,
   type ViewerWorkspace,
 } from "./utils/build-diff";
-import { withScreenshotScreens } from "./utils/screenshot-screens";
+import { withAtlasScreens, withScreenshotScreens } from "./utils/screenshot-screens";
 import { type ViewerPayload, artifactUrl } from "./utils/model";
 import {
   canonicalRoute,
@@ -1239,7 +1241,12 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
     ),
     [appearance, appearanceMap, baseline, baselinePayload, comparison, currentBuild, review],
   );
-  const reviewedMap = sourceDiff?.map ?? currentMap;
+  const liveMap = sourceDiff?.map ?? currentMap;
+  const atlasViewer = !!liveMap && (isHeyLoLo(liveMap) || /heylolo|elumi/i.test(workspace?.catalog.name ?? "")
+    || liveMap.screens.some(s => isBatchScreen(s.id)));
+  const history = useViewerHistory(atlasViewer || historyView.query.get("view") === "history", workspace ?? payload);
+  const reviewedMap = useMemo(() => liveMap && atlasViewer && history?.aliases.size
+    ? withAtlasScreens(liveMap, history) : liveMap, [liveMap, atlasViewer, history]);
   const screenPresentation = useMemo(
     () => (reviewedMap ? presentScreensByPath(reviewedMap) : undefined),
     [reviewedMap],
@@ -1529,15 +1536,26 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   useEffect(() => {
     if (!rightCollapsed) inspectorDismissedRef.current = false;
   }, [rightCollapsed]);
-  // Compare always shows a changed screen. A link to an unchanged one, or to /compare with no
+  // Legacy /compare/<build>/<capture> paths can name screens absent from today's diff.
+  const compareTarget = route.canvas === "compare"
+    ? route.screenRoute?.split("/").at(-1) || route.screen || selectedScreenId : undefined;
+  const revisions = useMemo(() => {
+    if (!compareTarget || !atlasViewer || !history?.aliases.size) return [];
+    const key = route.screenRoute && history.aliases.has(route.screenRoute) ? route.screenRoute
+      : selectedScreenId ?? compareTarget;
+    const rows = revisionsFor(history.rows, key, history.aliases, "HeyLoLo");
+    return rows.length || key === compareTarget ? rows : revisionsFor(history.rows, compareTarget, history.aliases, "HeyLoLo");
+  }, [compareTarget, route.screenRoute, selectedScreenId, atlasViewer, history]);
+  const historyCompare = revisions.length > 0;
+  // Outside Atlas, a link to an unchanged screen, or to /compare with no
   // screen, settles on the first change in review order without adding a history entry.
   useEffect(() => {
-    if (!diff || route.canvas !== "compare") return;
+    if (!diff || route.canvas !== "compare" || historyCompare || (atlasViewer && compareTarget && !history)) return;
     if (selectedScreenId && compareOrder.some((entry) => entry.id === selectedScreenId)) return;
     const first = compareOrder[0];
     if (!first) return;
     navigate({ screen: first.id, screenRoute: undefined, variant: undefined }, { replace: true });
-  }, [compareOrder, diff, navigate, route.canvas, selectedScreenId]);
+  }, [compareOrder, diff, navigate, route.canvas, selectedScreenId, historyCompare, atlasViewer, compareTarget, history]);
   // A changed screen in the Inspector shows the sidebar review, which answers to Compare's keys.
   const reviewingInSidebar = route.canvas !== "compare" && !rightCollapsed && selectedScreenId !== undefined
     && compareOrder.some((entry) => entry.id === selectedScreenId);
@@ -1595,7 +1613,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   // "Review all" opens Compare on the selected screen when it is a change, otherwise on the
   // first change in review order.
   const reviewAllChanges = () => selectCanvas("compare");
-  const comparing = route.canvas === "compare";
+  const comparing = route.canvas === "compare" && !historyCompare;
   // Compare with nothing to show behaves like any other canvas: the chrome stays and the view says why.
   const compareEmpty = comparing && compareOrder.length === 0;
   const comparingScreens = comparing && !compareEmpty;
@@ -1671,7 +1689,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
   const viewer = (
     <>
     <div className={`app-shell${phone ? " phone-layout" : ""}`}>
-      {historyView.query.get("view") === "history" && <HistoryTimeline {...historyView} workspace={workspace} map={map} index={index} changed={diff?.screens} />}
+      {historyView.query.get("view") === "history" && <HistoryTimeline history={history} {...historyView} workspace={workspace} map={map} index={index} changed={diff?.screens} />}
       {phone && comparingScreens ? null : <AppPill
         onHistory={() => historyView.update({...clearedScreen, view:"history"})}
         {...(phone ? { trailing: handoffAction, onOpenSearch: () => setSearchOpen(true) } : {})}
@@ -1708,7 +1726,10 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
               phone={phone}
               findRequest={findRequest}
               onFindRequestDone={clearFindRequest}
-              onSelectScreen={selectScreenOnCanvas}
+              onSelectScreen={id => {
+                selectScreenOnCanvas(id);
+                if (atlasViewer) historyView.update({...clearedScreen, view:"history", screen:id});
+              }}
               onPickScreen={pickScreenInPlace}
               onClearSelection={clearSelectedScreen}
               layout={route.layout ?? "grid"}
@@ -1716,6 +1737,11 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
               onCloseInspector={closeInspector}
             />
           ) : null}
+          {historyCompare && (
+            <section className="history-view atlas-compare" aria-label="Screen revisions">
+              <RevisionComparison key={compareTarget} selected={revisions} current={map.run.id} compare {...historyView} />
+            </section>
+          )}
           {comparing && phone && diff && selectedScreenId && comparePicker ? (
             <PhoneCompare
               diff={diff}
@@ -1762,7 +1788,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
               {...(focusRequest ? { focusRequest } : {})}
               onSelectScreen={(id, options) => {
                 selectScreenOnMap(id, options);
-                if (!options?.replace && isHeyLoLo(map)) {
+                if (!options?.replace && atlasViewer) {
                   historyView.update({...clearedScreen, view:"history", screen:id});
                 }
               }}

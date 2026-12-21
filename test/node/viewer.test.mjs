@@ -827,3 +827,23 @@ test("serves unified Atlas v2 history with canonical screen alias resolution on 
   assert.equal(body.canonicalIdByRawId["b10-01a-explorer-listening"], "explorer");
   assert.equal(body.canonicalIdByRawId["b10-02a-stories-pill-miss"], "collections");
 });
+
+test("Atlas history joins both legacy Compare targets across 495 runs and scoped live captures", async t => {
+  const { atlasWorkspace, legacy } = await import("../helpers/atlas-workspace.mjs");
+  const { historyData, revisionsFor } = await import("../../viewer/src/hooks/history.ts");
+  const { server, runs, live } = await atlasWorkspace(t,495);
+  const cookie = (await fetch(server.url)).headers.get("set-cookie").split(";")[0];
+  const get = path => fetch(new URL(path, server.url), {headers:{cookie}});
+  const history = await (await get("/api/history")).json();
+  assert.equal(history.runs.length,497);
+  const {rows,aliases} = historyData(history);
+  for (const [i,id] of ["explorer","collections"].entries()) {
+    assert.equal(history.canonicalByRawId[legacy[i]],id);
+    const expected = [...runs.map(r => r.id),live];
+    assert.deepEqual(history.screenRevisions[id],expected);
+    const revisions = revisionsFor(rows,legacy[i],aliases,"HeyLoLo");
+    assert.deepEqual(revisions.map(row => row.run),expected);
+    assert.match(revisions.at(-1).poster,/^\/api\/builds\/build-2\.0\.0\/artifacts\//);
+    assert.equal((await get(revisions.at(-1).poster)).status,200);
+  }
+});

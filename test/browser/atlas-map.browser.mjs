@@ -216,3 +216,31 @@ test("a live inventory of screenshots without screen records remains inspectable
   await expect(page.locator(".history-stage img")).toBeVisible();
   assert.equal((await store.read()).screens.length, 0);
 });
+
+test("legacy Compare links open the full canonical strip and both revision pickers", async t => {
+  const { atlasWorkspace, legacy } = await import("../helpers/atlas-workspace.mjs");
+  const { server } = await atlasWorkspace(t,3);
+  const page = await open(t);
+  for (const [i,raw] of legacy.entries()) {
+    await page.goto(server.url + "compare/b10/" + raw);
+    await expect(page.locator(".atlas-compare")).toContainText(["Explorer","Collections"][i]);
+    await expect(page.locator(".history-card")).toHaveCount(4);
+    for (const label of ["Before revision","After revision"]) {
+      await expect(page.getByLabel(label).locator("option:not([disabled])")).toHaveCount(4);
+    }
+    await page.getByLabel("Before revision").selectOption("run-0");
+    await page.getByLabel("After revision").selectOption("run-1");
+    await expect(page.locator(".history-stage img")).toHaveCount(2);
+    await page.goto(server.url + "map?view=history&screen=" + raw);
+    await expect(page.locator("dialog .history-card")).toHaveCount(4);
+  }
+  await page.goto(server.url + "compare/retired/b99-03a-explorer-listening");
+  await expect(page.locator(".atlas-compare .history-card")).toHaveCount(4);
+  for (const view of ["screens","map"]) {
+    await page.goto(server.url + view);
+    const card = page.getByAltText("Screenshot of Stories").first();
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect(page.locator("dialog .history-card")).toHaveCount(1);
+  }
+});
