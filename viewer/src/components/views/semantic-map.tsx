@@ -8,7 +8,7 @@ import {
   type CanvasViewportChangeEvent,
 } from "../canvas/stage";
 import type { ProjectionMotionMetadata } from "../canvas/projection-motion";
-import { ScreenScreenshotCard } from "../canvas/screen-screenshot-card";
+import { cardMedia, ScreenScreenshotCard } from "../canvas/screen-screenshot-card";
 import { NoScreens } from "../shared/no-screens";
 import { TransitionEdge, type TransitionGraphEdge } from "../canvas/transition-edge";
 import {
@@ -48,12 +48,13 @@ const MAP_PHONE_READABLE_ZOOM_FLOOR = 0.28;
 const MAP_PHONE_FIT_TOP_INSET = 54 + 16;
 type Point = { x: number; y: number };
 /** A screen's representative screenshot and, when recorded, its pixel size. */
-type MapScreenshot = { url: string; size?: ScreenshotSize };
+type MapScreenshot = { media: ReturnType<typeof cardMedia>; url: string; size?: ScreenshotSize };
 type ScreenNodeData = {
   lane?: string;
   screen: Screen;
   /** A black-box screen: title is the heading, no route to copy. */
   plainTitle?: boolean;
+  media?: ReturnType<typeof cardMedia>;
   screenshot?: string;
   screenshotSize?: ScreenshotSize;
   /** Why the screen has no screenshot, when the run recorded a reason (a capture-protected screen). */
@@ -94,6 +95,7 @@ function ScreenNodeCard({ data, selected }: NodeProps<ScreenGraphNode>) {
     <>
     {data.lane && <strong style={{position:"absolute", top:-48, left:0, fontSize:18, whiteSpace:"nowrap"}}>{data.lane}</strong>}
     <ScreenScreenshotCard
+      {...(data.media && { media: data.media })}
       className="screen-node"
       title={data.screen.title}
       path={path}
@@ -274,7 +276,7 @@ function projectedStructure(projection: GraphProjection, index: MapIndex, plainT
     const artifact = primaryScreenshotForScreen(node.screen, index);
     const url = artifactUrl(artifact);
     const size = screenshotSize(artifact);
-    return [node.id, url ? { url, ...(size ? { size } : {}) } : undefined] as const;
+    return [node.id, url ? { url, media: cardMedia(node.screen, index), ...(size ? { size } : {}) } : undefined] as const;
   }));
   const frame = mapFrame(typicalScreenshotSize([...screenshots.values()].map((screenshot) => screenshot?.size)));
   const layout = useLanes ? topology(projection.nodes.map(node => node.screen), projection.groups, frame.width, frame.height) : undefined;
@@ -342,7 +344,7 @@ function projectionElements(
         screen,
         ...(point.first && point.label ? {lane:point.label} : {}),
         ...(structure.plainTitles ? { plainTitle: true } : {}),
-        ...(screenshot ? { screenshot: screenshot.url, ...(screenshot.size ? { screenshotSize: screenshot.size } : {}) } : {}),
+        ...(screenshot ? { screenshot: screenshot.url, media: screenshot.media, ...(screenshot.size ? { screenshotSize: screenshot.size } : {}) } : {}),
         ...(!screenshot && structure.screenNotes.get(screen.id) ? { missingReason: structure.screenNotes.get(screen.id)! } : {}),
         highlighted,
         direction: structure.horizontal ? "LR" : "TB",

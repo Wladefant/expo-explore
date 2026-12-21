@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { modalOpen } from "../../utils/shortcuts";
 import { frameTime, needsSync, type MotionPair } from "./motion";
+import { MotionTracks } from "./motion-tracks";
 import "./motion-compare.css";
 
 export function MotionComparePlayer({ pair, onFallback }: { pair: MotionPair; onFallback: () => void }) {
@@ -47,6 +48,9 @@ function Transport(props: {
   const after = useRef<HTMLVideoElement>(null);
   const timeline = useRef<HTMLInputElement>(null);
   const clock = useRef<HTMLOutputElement>(null);
+  const tracks = useRef<HTMLDivElement>(null);
+  const [audio, setAudio] = useState("Mute");
+  const [lengths, setLengths] = useState([0, 0]);
   const position = useRef(0);
   const [playing, setPlaying] = useState(props.autoplay);
   const [ready, setReady] = useState(false);
@@ -60,6 +64,7 @@ function Transport(props: {
 
   const display = useCallback((time: number) => {
     position.current = time;
+    tracks.current?.style.setProperty("--position", String(time));
     timeline.current!.value = String(time);
     clock.current!.value = time.toFixed(3) + "s";
   }, []);
@@ -72,6 +77,7 @@ function Transport(props: {
     const length = Math.min(a.duration, b.duration);
     if (!Number.isFinite(length) || length <= 0) return;
     if (b.videoHeight) setAspect(b.videoWidth / b.videoHeight);
+    setLengths([a.duration, b.duration]);
     setDuration(length);
     setReady(true);
     seek(Math.min(position.current, length));
@@ -170,12 +176,20 @@ function Transport(props: {
 
   const split = mode === "Side-by-side";
   const swipe = mode === "Swipe";
-  const common = { muted: true, playsInline: true, preload: "metadata", onLoadedMetadata: metadata, onEmptied: () => setReady(false), onError: props.onFallback };
+  const clips = [left === pair.before.src ? pair.before : { id: "", src: left },
+    right === pair.after.src ? pair.after : { id: "", src: right }] as const;
+  const side = audio === "Before" || (audio === "Mute" && !clips[1].peaks?.length) ? 0 : 1;
+  const hasTracks = clips.some(c => c.peaks?.length || c.markers?.length || c.frameTimeline?.length);
+  function jump(time: number) {
+    setPlaying(false);
+    seek(Math.max(0, Math.min(time, duration)));
+  }
+  const common = { playsInline: true, preload: "metadata", onLoadedMetadata: metadata, onEmptied: () => setReady(false), onError: props.onFallback };
   return <>
     <div className="motion-stage">
       <div className="motion-frames" style={{ aspectRatio: aspect * (split ? 2 : 1) }}>
-        <video {...common} ref={before} aria-label="Before" poster={pair.before.poster} src={visible ? left : undefined} />
-        <video {...common} ref={after} aria-label="After" poster={pair.after.poster} src={visible ? right : undefined}
+        <video {...common} muted={audio !== "Before"} ref={before} aria-label="Before" poster={pair.before.poster} src={visible ? left : undefined} />
+        <video {...common} muted={audio !== "After"} ref={after} aria-label="After" poster={pair.after.poster} src={visible ? right : undefined}
           style={split ? {} : { position: "absolute", inset: 0, width: "100%",
             clipPath: swipe ? "inset(0 0 0 " + amount + "%)" : undefined,
             mixBlendMode: !swipe && difference ? "difference" : "normal",
@@ -190,11 +204,29 @@ function Transport(props: {
       <button type="button" aria-pressed={difference} onClick={() => props.setDifference(!difference)}>Difference</button>
     </div>}
     <div className="motion-tools">
-      <span>Before / After</span>
+      {["Before", "After", "Mute"].map(name =>
+        <button type="button" key={name} aria-label={"Audio " + name} aria-pressed={audio === name}
+          onClick={() => setAudio(name)}>{name}</button>)}
       <input ref={timeline} type="range" aria-label="Timeline" min={0} step="any" max={duration} defaultValue={0}
         disabled={!ready} onChange={event => { setPlaying(false); seek(event.target.valueAsNumber); }} />
       <output ref={clock}>0.000s</output>
     </div>
+    {ready && hasTracks && <div className="motion-tracks" ref={tracks}
+      onPointerDown={event => {
+        if ((event.target as Element).closest("button")) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const box = event.currentTarget.getBoundingClientRect();
+        jump(duration * (event.clientX - box.left) / box.width);
+      }}
+      onPointerMove={event => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        jump(duration * (event.clientX - box.left) / box.width);
+      }}>
+      <MotionTracks before={clips[0]} after={clips[1]} waveform={clips[side]}
+        length={lengths[side]!} duration={duration} jump={jump} />
+      <i style={{ left: "calc(var(--position, 0) * " + (100 / duration) + "%)" }} />
+    </div>}
     <div className="motion-tools">
       <button type="button" disabled={!ready} onClick={() => step(-1)} aria-label="Previous frame">−1</button>
       <button type="button" disabled={!ready} onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</button>

@@ -36,6 +36,10 @@ function captures(map) {
       title: s.title,
       route: s.route,
       poster: url(artifacts.get(obs?.screenshotArtifactId), ".webp"),
+      preview: url(artifacts.get(clip?.previewArtifactId), ".webp"),
+      strip: url(artifacts.get(clip?.stripArtifactId), ".webp"),
+      peaks: clip?.peaks,
+      markers: clip?.markers,
       clip:
         clip &&
         url(
@@ -148,6 +152,39 @@ function inspect(name, chain, current) {
         ),
         media,
       );
+      if (row.clip && row.peaks?.length) {
+        const wave = element("canvas");
+        wave.width = row.peaks.length;
+        wave.height = 48;
+        wave.style.cssText = "width:100%;height:40px;cursor:ew-resize";
+        wave.setAttribute("aria-label", "Audio waveform");
+        const pen = wave.getContext("2d");
+        function draw() {
+          pen.clearRect(0, 0, wave.width, wave.height);
+          pen.fillStyle = "#389ba8";
+          row.peaks.forEach((v, j) => pen.fillRect(j, 24 - v * 24, 1, Math.max(1, v * 48)));
+          pen.fillStyle = "#e34444";
+          pen.fillRect(wave.width * media.currentTime / media.duration, 0, 2, 48);
+        }
+        draw();
+        media.ontimeupdate = draw;
+        wave.onclick = event => {
+          if (Number.isFinite(media.duration)) media.currentTime = media.duration * event.offsetX / wave.clientWidth;
+        };
+        fig.append(wave);
+      }
+      for (const marker of row.markers ?? []) {
+        const cue = element("button", marker.kind.replaceAll("_", " ") + " · " + marker.atMs + " ms");
+        cue.onclick = () => { media.currentTime = marker.atMs / 1000; };
+        fig.append(cue);
+      }
+      if (row.strip) {
+        const sheet = element("img");
+        sheet.src = row.strip;
+        sheet.alt = "Eight motion keyframes";
+        sheet.style.cssText = "width:100%;height:auto";
+        fig.append(sheet);
+      }
       compare.append(fig);
     }
   }
@@ -311,6 +348,12 @@ function render() {
       loading: "lazy",
       draggable: false,
     });
+    if (current.preview) {
+      button.onmouseenter = () => {
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) img.src = current.preview;
+      };
+      button.onmouseleave = () => { img.src = current.poster; };
+    }
     const changed = runs.get(current.run).changedScreens?.includes(id);
     button.append(img, (current.clip ? "▶ " : "") + (current.title || id) + (changed ? " · Changed" : ""));
     button.onclick = () => inspect(id, chain, current);

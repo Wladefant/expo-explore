@@ -13,7 +13,7 @@ import { normalizeSearchText } from "../../utils/search";
 import { createKeyHold } from "../../utils/key-hold";
 import { placeholderScreen } from "../../utils/map-frame";
 import { reportScreens } from "../../utils/omitted-screens";
-import { ScreenScreenshotCard } from "../canvas/screen-screenshot-card";
+import { cardMedia, ScreenScreenshotCard } from "../canvas/screen-screenshot-card";
 import { NoScreens } from "../shared/no-screens";
 import { useCanvasVisibleFrame } from "../canvas/visible-frame-provider";
 import { PhoneSheet } from "../phone/phone-chrome";
@@ -196,6 +196,7 @@ function ScreenCell(props: {
   return (
     <div className={`screens-cell${props.dimmed ? " dimmed" : ""}`} id={cardId(props.screen.id)} data-screen-id={props.screen.id}>
       <ScreenScreenshotCard
+        media={cardMedia(props.screen, props.index)}
         className="screens-card"
         ariaLabel={props.screen.title}
         title={props.screen.title}

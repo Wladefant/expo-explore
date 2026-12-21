@@ -186,6 +186,7 @@ export async function captureFlow(options: RunOptions) {
       const motion = {
         id: "clip-" + index,
         ...metadata,
+        ...("tap" in step && { markers: [{ kind: "tap" as const, atMs: 400 }] }),
         triggerAction,
         mimeType: "video/mp4" as const,
         src: video.artifact.path,

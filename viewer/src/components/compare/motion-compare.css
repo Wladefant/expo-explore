@@ -57,3 +57,10 @@
 }
 .motion-divider::-webkit-slider-thumb { appearance: none; background: white; width: 3px; height: 100cqh; box-shadow: 0 0 4px #0009; }
 .motion-divider::-moz-range-thumb { background: white; width: 3px; height: 100cqh; box-shadow: 0 0 4px #0009; }
+
+.motion-tracks { position: relative; min-height: 38px; touch-action: none; cursor: ew-resize; }
+.motion-tracks svg, .motion-tracks canvas { display: block; width: 100%; height: 48px; }
+.motion-tracks canvas { height: 32px; }
+.motion-tracks i { position: absolute; inset-block: 0; width: 2px; background: currentColor; pointer-events: none; }
+.motion-cues { position: relative; height: 20px; }
+.motion-cue { white-space: nowrap; position: absolute; transform: translateX(-50%); font-size: 10px; cursor: pointer; }

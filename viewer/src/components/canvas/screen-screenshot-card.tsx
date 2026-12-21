@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { artifactUrl, type MapIndex, type Screen } from "../../utils/model";
 import type { CSSProperties, MouseEventHandler, ReactNode } from "react";
 import { ImageOff, PanelRight } from "lucide-react";
 import { diffClass, type DiffStatus } from "../../utils/build-diff";
@@ -7,7 +9,16 @@ import { DEFAULT_SCREENSHOT_SIZE, ScreenshotImage } from "../shared/screenshot-i
 import { CanvasActiveFrame } from "./active-frame";
 import { DiffFrame } from "./diff-frame";
 
+export function cardMedia(screen: Screen, index: MapIndex) {
+  const clip = screen.clips?.at(-1);
+  return {
+    preview: artifactUrl(index.artifacts.get(clip?.previewArtifactId ?? "")),
+    strip: artifactUrl(index.artifacts.get(clip?.stripArtifactId ?? "")),
+  };
+}
+
 export type ScreenScreenshotCardProps = {
+  media?: ReturnType<typeof cardMedia>;
   title: string;
   path: string;
   /** Head the card with the title itself: a black-box screen has no route to copy as a deep link. */
@@ -53,6 +64,16 @@ export type ScreenScreenshotCardProps = {
 export function ScreenScreenshotCard(props: ScreenScreenshotCardProps) {
   // The placeholder takes the frame of the image it stands in for: a failed screenshot keeps the
   // frame it waited in, and a screen without one is framed like a phone screenshot beside it.
+  const [hover, setHover] = useState(false);
+  const [reduce, setReduce] = useState(true);
+  useEffect(() => {
+    if (!hover || !props.media?.preview) return;
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => { query.removeEventListener("change", update); setReduce(true); };
+  }, [hover, props.media?.preview]);
   const sized = Boolean(props.screenshot && props.imageWidth && props.imageHeight);
   const frame = sized
     ? { width: props.imageWidth!, height: props.imageHeight! }
@@ -79,8 +100,8 @@ export function ScreenScreenshotCard(props: ScreenScreenshotCardProps) {
       <div
         className={className}
         style={props.style}
-        onMouseEnter={props.onMouseEnter}
-        onMouseLeave={props.onMouseLeave}>
+        onMouseEnter={event => { setHover(true); props.onMouseEnter?.(event); }}
+        onMouseLeave={event => { setHover(false); props.onMouseLeave?.(event); }}>
         <span className="screen-node-heading">
           {props.plainTitle ? (
             <span className="screen-path-text screen-node-title" title={props.title}>{props.title}</span>
@@ -123,6 +144,10 @@ export function ScreenScreenshotCard(props: ScreenScreenshotCardProps) {
                     fallback={missing}
                   />
                 ) : missing}
+                {hover && !reduce && props.media?.preview && <img src={props.media.preview} alt=""
+                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", objectFit: "contain" }} />}
+                {hover && props.media?.strip && <img src={props.media.strip} alt="Eight motion keyframes"
+                  style={{ position: "absolute", bottom: 0, left: 0, width: "100%", height: "auto", pointerEvents: "none" }} />}
                 {/* On a phone's map, says what the second tap on the selected screen does. */}
                 <span className="screen-open-hint" aria-hidden="true">
                   <PanelRight />

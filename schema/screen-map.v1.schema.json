@@ -46,6 +46,37 @@
         "src": { "type": "string", "minLength": 1 },
         "mimeType": { "enum": ["video/mp4", "video/webm", "video/quicktime"] },
         "poster": { "type": "string", "minLength": 1 },
+        "observedFps": { "type": "number", "minimum": 0 },
+        "p95FrameGapMs": { "type": "number", "minimum": 0 },
+        "maxFrameGapMs": { "type": "number", "minimum": 0 },
+        "jankFrameCount": { "type": "integer", "minimum": 0 },
+        "settleMs": { "type": "number", "minimum": 0 },
+        "previewArtifactId": { "$ref": "#/$defs/id" },
+        "stripArtifactId": { "$ref": "#/$defs/id" },
+        "frameTimeline": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["atMs", "gapMs", "motionDelta"],
+            "properties": {
+              "atMs": { "type": "number", "minimum": 0 },
+              "gapMs": { "type": "number", "minimum": 0 },
+              "motionDelta": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        },
+        "peaks": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 } },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["atMs", "kind"],
+            "properties": {
+              "atMs": { "type": "number", "minimum": 0 },
+              "kind": { "enum": ["tap", "tts_first_audio", "sfx"] }
+            }
+          }
+        },
         "fps": { "type": "number", "exclusiveMinimum": 0 },
         "durationMs": { "type": "number", "minimum": 0 },
         "triggerAction": { "type": "string" },

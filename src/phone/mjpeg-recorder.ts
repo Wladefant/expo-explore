@@ -38,10 +38,10 @@ export async function* jpegs(stream: AsyncIterable<Uint8Array>) {
 async function thumbnail(bytes: Buffer) {
   return sharp(bytes).resize(48, 96, { fit: "fill" }).greyscale().raw().toBuffer();
 }
-function changed(a: Buffer, b: Buffer) {
+function motionDelta(a: Buffer, b: Buffer) {
   let count = 0;
   for (let i = 0; i < a.length; i++) if (Math.abs(a[i]! - b[i]!) > 10) count++;
-  return count > a.length * 0.005;
+  return count / a.length;
 }
 
 export class MjpegRecorder {
@@ -138,7 +138,7 @@ export class MjpegRecorder {
       }
       const next = await thumbnail(frame.bytes);
       at = frame.at;
-      if (!previous || changed(previous, next)) {
+      if (!previous || motionDelta(previous, next) > 0.005) {
         stable = at;
         samples = 0;
       }
@@ -156,13 +156,13 @@ export class MjpegRecorder {
     let index = this.frames.length - 1;
     while (index >= 0 && this.frames[index]!.at > start - 400) index--;
     if (index < 0) throw Error("Pre-roll evicted");
-    return { start: start - 400, end, frames: this.frames.slice(index + 1).filter((f) => f.at <= end) };
+    return { start: start - 400, end, settleMs: end - 300 - start, frames: this.frames.slice(index + 1).filter((f) => f.at <= end) };
   }
 }
 
 // Use capture timestamps, including slow screenshot bursts. Never label duplicates as 60 fps.
 export async function encodeClip(
-  { frames, start, end }: { frames: Frame[]; start: number; end: number },
+  { frames, start, end, settleMs }: { frames: Frame[]; start: number; end: number; settleMs?: number },
   dir: string,
   codec = "libx264",
 ) {
@@ -170,8 +170,17 @@ export async function encodeClip(
   const last = frames.at(-1)!;
   const durationMs = end - start;
   if (frames.length < 2 || !(durationMs > 0)) throw Error("Empty transition");
+  const frameTimeline = [];
+  let previous: Buffer | undefined;
   const list = ["ffconcat version 1.0"];
   for (const [i, frame] of frames.entries()) {
+    const sample = await thumbnail(frame.bytes);
+    frameTimeline.push({
+      atMs: frame.at - start,
+      gapMs: i ? frame.at - frames[i - 1]!.at : 0,
+      motionDelta: previous ? motionDelta(previous, sample) : 0,
+    });
+    previous = sample;
     const name = i + ".jpg";
     const bytes =
       frame.source === "mjpeg" ? frame.bytes : await sharp(frame.bytes).jpeg({ quality: 92 }).toBuffer();
@@ -229,7 +238,15 @@ export async function encodeClip(
   const decodedFrames = Number(stdout.trim());
   if (!Number.isSafeInteger(decodedFrames) || decodedFrames < 2) throw Error("Invalid encoded frame count");
   await sharp(last.bytes).webp().toFile(join(dir, "poster.webp"));
+  const gaps = frameTimeline.slice(1).map(frame => frame.gapMs).sort((a, b) => a - b);
+  const elapsed = last.at - frames[0]!.at;
   return {
+    frameTimeline,
+    ...(elapsed > 0 && { observedFps: gaps.length * 1000 / elapsed }),
+    p95FrameGapMs: gaps[Math.ceil(gaps.length * 0.95) - 1]!,
+    maxFrameGapMs: gaps.at(-1)!,
+    jankFrameCount: gaps.filter(gap => gap > 33).length,
+    ...(settleMs !== undefined && { settleMs }),
     fps: (decodedFrames * 1000) / durationMs,
     durationMs,
     label: frames.some((f) => f.source === "screenshot") ? "Screenshot fallback" : "WDA MJPEG",
