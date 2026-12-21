@@ -13,6 +13,7 @@
     "phone-atlas/apps",
     "atlas-service/ingest-run.mjs",
     "atlas-service/store.mjs",
+    "atlas-service/screen-resolver.mjs",
     "controllers/argent-tool-server",
     "npm-shrinkwrap.json",
     "dist",

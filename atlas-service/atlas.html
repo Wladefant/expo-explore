@@ -68,31 +68,32 @@
         const run = history.runs.find((r) => r.id === picker.value);
         grid.replaceChildren();
         const changed = new Set(run.changedScreens);
+        const titles = new Map(history.screenMap?.map(s => [s.id, s.title]));
         for (const [name, chain] of Object.entries(history.screens)) {
-          const rev = chain.find((r) => r.run === run.id);
-          if (!rev) continue;
-          const figure = document.createElement("figure"),
-            caption = document.createElement("figcaption");
-          caption.textContent = name + (changed.has(name) ? " · Changed" : "");
-          const media = document.createElement(rev.clip ? "video" : "img");
-          if (rev.clip) {
-            media.controls = true;
-            media.preload = "none";
-            media.poster = rev.poster;
-            media.playsInline = true;
-          } else {
-            media.loading = "lazy";
-            media.alt = name;
+          for (const rev of chain.filter((r) => r.run === run.id)) {
+            const figure = document.createElement("figure"),
+              caption = document.createElement("figcaption");
+            caption.textContent = (titles.get(name) ?? name) + (changed.has(name) ? " · Changed" : "");
+            const media = document.createElement(rev.clip ? "video" : "img");
+            if (rev.clip) {
+              media.controls = true;
+              media.preload = "none";
+              media.poster = rev.poster;
+              media.playsInline = true;
+            } else {
+              media.loading = "lazy";
+              media.alt = name;
+            }
+            media.src = rev.clip || rev.poster;
+            figure.append(caption, media);
+            grid.append(figure);
           }
-          media.src = rev.clip || rev.poster;
-          figure.append(caption, media);
-          grid.append(figure);
         }
         status.textContent =
           grid.children.length +
-          " screens · " +
+          " captures · " +
           changed.size +
-          " new or changed";
+          " screens new or changed";
       }
       picker.onchange = show;
       show();

@@ -50,6 +50,27 @@ curl -fsS -r 0-15 -D - -o /dev/null "$url/blobs/sha256/$(basename "$clip")"
 
 Verify the expected commit, a 206 with Content-Range and playback/seeking. Behind the existing authentication route /, /history.json, /blobs/sha256/, /agent/ and /explore/ to the loopback port, preserving Range and If-Range. Keep other routes unchanged. Verify the actual edge configuration and access policy before switching. Repeat the checks against https://atlas.wladefant.de from an authenticated session. Roll back by restoring the previous proxy routes first, then running `docker compose -p atlas-v2 -f docker-compose.atlas.yml down`. The legacy store remains intact.
 
+## HeyLoLo screen history
+
+Run `node build-history.mjs --root "$ATLAS_DATA"` after updating
+`phone-atlas/apps/heylolo-screen-registry.json`. This republishes the retained
+runs without rewriting their media or manifests. It cannot restore pruned or
+never-ingested runs. Add `--unresolved` for a local list of unmatched run IDs
+and source names. Keep this output private.
+
+The registry uses global journey order, six flows and `parentIds` for navigation
+edges. A null route denotes a design without its own native route. For shared
+routes, the first entry is the default. Use Figma node IDs for ambiguous exports,
+exact normalized aliases for exceptions, and whole-token prefixes in `patterns`
+for related states. The longest matching prefix wins. Check the original
+observation before assigning a numbered alias. Timestamps, hashes and unknown
+names stay separate unless there is evidence identifying the screen.
+
+The gallery reads `history.json`. Its `screenMap` includes uncaptured screens,
+while `screens` contains only actual captures. Each resolved revision retains
+`sourceName`. Multiple states from the same run remain in capture order.
+The phone index lists a run only once per canonical screen.
+
 ## Retention
 
 ```sh
