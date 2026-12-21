@@ -79,6 +79,15 @@ export function publish({ root, runs }, list) {
       chain.push({ run: meta.id, ...screen });
       chains.set(screen.name, chain);
     }
+    // Keep the all-runs overview independent of the number of capture files.
+    // Rebuilding history backfills directed links for existing phone runs.
+    if (meta.map === "screen-map.json") {
+      const map = read(path.join(runs, meta.id, meta.map));
+      check(map.run.id === meta.id, "mismatched screen map");
+      meta.transitions = map.transitions.map(({fromScreenId, toScreenId}) => ({
+        from: fromScreenId, to: toScreenId,
+      }));
+    }
     return { ...meta, changedScreens };
   });
   const link = path.join(runs, "current");

@@ -659,7 +659,7 @@ function createRequestHandler(
       }
 
       if (requestUrl.pathname === "/api/history") {
-        const history = await readHistory(historyPath);
+        const history = await readHistory(historyPath) ?? await readHistory(resolve(dirname(historyPath), "history.v1.json"));
         sendJson(response, history ? 200 : 404, history ?? { ok: false, error: "History not found" }, headOnly);
         return;
       }

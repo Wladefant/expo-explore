@@ -1,3 +1,5 @@
+import { isHeyLoLo } from "../../../../atlas-service/topology.mjs";
+import { withScreenshotScreens } from "../../utils/screenshot-screens";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clearedFilters, clearedPair, clearedScreen, groupsFor, readHistory, revisionKeys, type Revision, type useHistoryQuery } from "../../hooks/history";
 import type { ViewerWorkspace } from "../../utils/build-diff";
@@ -17,7 +19,7 @@ function Capture({row, time, duration}: {
   useEffect(() => {
     if (video.current?.readyState) video.current.currentTime = time / 1000;
   }, [time]);
-  if (row.video) return <video ref={video} muted playsInline src={row.video} poster={row.poster}
+  if (row.video) return <video ref={video} controls muted playsInline src={row.video} poster={row.poster}
     onLoadedMetadata={({currentTarget}) => {
       currentTarget.currentTime = time / 1000;
       if (Number.isFinite(currentTarget.duration)) duration(Math.round(currentTarget.duration * 1000));
@@ -77,33 +79,42 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
     return () => { controller.abort(); element.close(); };
   }, []);
   const rows = useMemo(() => {
-    if (remote?.length) {
-      // Only attach evidence from the exact run. A screen ID can span many builds.
-      const sources = new Map<string, { index: MapIndex; buildId?: string }>();
-      sources.set(map.run.id, { index });
-      for (const [buildId, build] of Object.entries(workspace?.builds ?? {})) {
-        if (build.map.run.id !== map.run.id) {
-          sources.set(build.map.run.id, { index: indexMap(build.map), buildId });
-        }
-      }
-      return remote.map(row => {
-        const source = sources.get(row.run);
-        const screen = source?.index.screens.get(row.id);
-        if (!source || !screen) return row;
-        return {
-          ...row,
-          name: row.name === row.id ? screenLabel(screen, source.index) : row.name,
-          poster: row.poster || artifactUrl(primaryScreenshotForScreen(screen, source.index), source.buildId) || "",
-          changed: row.changed || (row.run === map.run.id && !!changed?.has(row.id)),
-        };
-      });
+    // A partial history index may omit the current capture. Join on both
+    // identifiers so an older revision never borrows a newer run's media.
+    const builds = [{run: map.run, screens: map.screens, index, buildId: undefined as string | undefined}];
+    for (const [buildId, build] of Object.entries(workspace?.builds ?? {})) {
+      if (build.map.run.id === map.run.id) continue;
+      const source = withScreenshotScreens(build.map);
+      builds.push({...source, index: indexMap(source), buildId});
     }
-    const run = map.run;
-    return map.screens.map(screen => ({
-      product: run.name, run: run.id, sha: run.build.gitCommit || run.id, date: run.createdAt,
-      branch: "", pr: "", id: screen.id, name: screenLabel(screen,index),
-      poster: artifactUrl(primaryScreenshotForScreen(screen,index)) ?? "", video: "", changed: !!changed?.has(screen.id),
-    }));
+    const key = (run: string, id: string) => JSON.stringify([run, id]);
+    const local = new Map<string, Revision>();
+    const product = remote?.find(row => row.run === map.run.id)?.product || map.run.bundleId || map.run.name;
+    for (const {run, screens, index, buildId} of builds) {
+      const videos = new Map([...index.artifacts.values()].filter(a => a.kind === "video").map(a => [a.path, a]));
+      for (const screen of screens) {
+        const clip = screen.clips?.at(-1);
+        local.set(key(run.id, screen.id), {
+          product, run: run.id, sha: run.build.gitCommit || run.id, date: run.createdAt,
+          branch: "", pr: "", id: screen.id, name: screenLabel(screen, index),
+          poster: artifactUrl(primaryScreenshotForScreen(screen, index), buildId) ?? "",
+          video: clip ? artifactUrl(videos.get(clip.src), buildId) ?? "" : "",
+          changed: !buildId && !!changed?.has(screen.id),
+        });
+      }
+    }
+    const rows = (remote ?? []).map(row => {
+      const capture = local.get(key(row.run, row.id));
+      if (!capture) return row;
+      local.delete(key(row.run, row.id));
+      return {
+        ...row, name: row.name === row.id ? capture.name : row.name,
+        video: row.video || capture.video, poster: row.poster || capture.poster,
+        changed: row.changed || capture.changed,
+      };
+    });
+    if (!remote?.length || isHeyLoLo(map)) rows.push(...local.values());
+    return rows.sort((a,b) => Date.parse(a.date) - Date.parse(b.date));
   }, [remote,map,index,workspace,changed]);
   const filtersKey = new URLSearchParams(Object.keys(clearedFilters).map(key => [key, query.get(key) ?? ""])).toString();
   const groups = useMemo(() => groupsFor(rows,new URLSearchParams(filtersKey)), [rows,filtersKey]);
@@ -115,14 +126,15 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
   // Filters find a screen. Keep its full history available even when searching for a single SHA.
   const selected = useMemo(() => {
     if (!screen) return undefined;
-    const product = app || rows.find(row => row.id === screen)?.product;
+    const product = app || rows.find(row => row.id === screen && row.run === map.run.id)?.product || rows.find(row => row.id === screen)?.product;
     const revisions = rows.filter(row => row.id === screen && row.product === product);
     return revisions.length ? revisions : undefined;
-  }, [screen,app,rows]);
+  }, [screen,app,rows,map.run.id]);
   const keys = revisionKeys(selected ?? []);
   const first = keys.indexOf(query.get("runA") ?? "");
   const second = keys.indexOf(query.get("runB") ?? "");
   const a = selected?.[first], b = selected?.[second];
+  const preview = a ?? selected?.find(row => row.run === map.run.id) ?? selected?.at(-1);
   const close = () => update({...clearedScreen,...clearedFilters,view:""});
   const filters = {product:"Product / App", branch:"Branch", pr:"PR number", sha:"Commit SHA", q:"Screen name or ID"};
   return (
@@ -130,7 +142,7 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
       onCancel={event => {event.preventDefault(); close();}}>
       <header className="history-row">
         <h2>History &amp; evolution</h2>
-        <span>{remote === undefined ? "Loading history…" : remote.length ? summary : "Current run only"}</span>
+        <span>{remote === undefined ? "Loading history…" : remote.length || workspace ? summary : "Current run only"}</span>
         <button onClick={close}>Close</button>
       </header>
       <div className="history-row">
@@ -151,6 +163,9 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
         <HistoryStrip key={`screen:${selected[0]!.product}:${selected[0]!.id}`} rows={selected} caption={row => row.date.slice(0,10) || row.run}
           badge={i => i === first ? "A" : i === second ? "B" : ""}
           pick={i => update(!a || b || i === first ? {...clearedPair,runA:keys[i]!} : {runB:keys[i]!,mode:"swipe",t:"0"})} />
+        {preview && !b && <div className="history-stage"><div>
+          <Capture row={preview} time={0} duration={() => {}} />
+        </div></div>}
         {a && b && first !== second && <Comparison key={JSON.stringify([first,second])} {...{a,b,query,update}} />}
       </> : <>
         {screen && remote && <p>Screen unavailable in this history.</p>}

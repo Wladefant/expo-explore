@@ -163,7 +163,7 @@ await run(
         const map = await source.read();
         check(map.run.controller === "wda" && map.run.status === "complete" &&
           map.run.id === id && map.run.build.gitCommit === commit &&
-          map.run.createdAt === timestamp && map.transitions.length, "invalid phone run");
+          map.run.createdAt === timestamp && map.screens.length, "invalid phone run");
         product = map.run.bundleId;
         const allowed = new Set(files);
         for (const artifact of map.artifacts) {
@@ -181,10 +181,10 @@ await run(
           const obs = map.observations.find(o => o.id === screen.observationIds.at(-1));
           const poster = urls.get(map.artifacts.find(a => a.id === obs?.screenshotArtifactId)?.path);
           check(poster && (!clip || urls.has(clip.src)), "missing phone media");
-          screens.push({ name: screen.id, poster, ...(clip && { clip: urls.get(clip.src) }) });
+          screens.push({ name: screen.id, title: screen.title, route: screen.route, poster, ...(clip && { clip: urls.get(clip.src) }) });
         }
         await save(source.mapPath, "screen-map.json", ".bin");
-        await save(path.join(input, "history.json"), "history.json", ".bin");
+        if (files.includes("history.json")) await save(path.join(input, "history.json"), "history.json", ".bin");
       }
       const groups = new Map();
       for (const file of v.phone ? [] : walk(media)) {

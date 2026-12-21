@@ -1,6 +1,6 @@
 # Atlas side-by-side rollout
 
-Review with Gemini Helium before any staging action. No changes to the old watcher, viewer, DNS or retention state are part of installation. This service serves a static history gallery, not the interactive Explore API. Keep the existing authenticated Explore backend for its session, viewer assets and /api routes. Do not expose private evidence publicly.
+Review with Gemini Helium before any staging action. No changes to the old watcher, viewer, DNS or retention state are part of installation. This service serves an interactive Screen Map backed by static history indexes, not the interactive Explore API. Keep the existing authenticated Explore backend for its session, viewer assets and /api routes. Do not expose private evidence publicly.
 
 ## Prepare
 
@@ -48,7 +48,7 @@ test -n "$clip"
 curl -fsS -r 0-15 -D - -o /dev/null "$url/blobs/sha256/$(basename "$clip")"
 ```
 
-Verify the expected commit, a 206 with Content-Range and playback/seeking. Behind the existing authentication route /, /history.json, /blobs/sha256/, /agent/ and /explore/ to the loopback port, preserving Range and If-Range. Keep other routes unchanged. Verify the actual edge configuration and access policy before switching. Repeat the checks against https://atlas.wladefant.de from an authenticated session. Roll back by restoring the previous proxy routes first, then running `docker compose -p atlas-v2 -f docker-compose.atlas.yml down`. The legacy store remains intact.
+Verify the expected commit, a 206 with Content-Range and playback/seeking. Behind the existing authentication, route `/`, `/atlas.mjs`, `/topology.mjs`, `/history.json`, `/history.v1.json`, `/screen-map.json`, `/runs/<run-id>/screen-map.json`, `/blobs/sha256/`, `/agent/` and `/explore/` to the loopback port, preserving Range and If-Range. Keep all other run files private. Recreate the service to pick up the module mounts and rebuild history once to index existing phone transitions. In the Screen Map, check the all-runs overview and one screenshot-only run. Jump to a screen, compare adjacent revisions, play a clip, and return to the same viewport. A dashed route is inferred and does not prove a tap. Keep other routes unchanged. Verify the actual edge configuration and access policy before switching. Repeat the checks against https://atlas.wladefant.de from an authenticated session. Roll back by restoring the previous proxy routes first, then running `docker compose -p atlas-v2 -f docker-compose.atlas.yml down`. The legacy store remains intact.
 
 ## Retention
 
