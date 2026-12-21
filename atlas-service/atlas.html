@@ -17,6 +17,9 @@
       flex-direction: column;
       color-scheme: dark;
     }
+    [hidden] {
+      display: none !important;
+    }
     header,
     footer,
     form {
@@ -33,6 +36,10 @@
     h2 {
       font-size: 18px;
       margin: 0 auto 0 0;
+    }
+    a {
+      color: #83ebdc;
+      text-underline-offset: 4px;
     }
     input,
     button,
@@ -114,6 +121,11 @@
       color: #abbbcf;
       font-size: 13px;
     }
+    #review {
+      flex: 1;
+      overflow: auto;
+      padding: 0 16px 24px;
+    }
     dialog {
       background: #101620;
       color: inherit;
@@ -156,7 +168,7 @@
       overflow-wrap: anywhere;
     }
   </style>
-  <header>
+  <header id="map-bar">
     <h1>Atlas · Screen Map</h1>
     <select aria-label="Evidence run">
       <option value="">All runs · Latest per screen</option>
@@ -170,6 +182,7 @@
         required
       /><datalist id="names"></datalist><button>Jump</button>
     </form>
+    <a href="?view=pr">PR review</a>
     <button aria-label="Zoom out" id="out">−</button
     ><button aria-label="Zoom in" id="in">+</button
     ><button id="fit">Fit</button>
@@ -182,6 +195,13 @@
     <span role="status">Loading history…</span> · Solid arrows show recorded
     transitions · Dashed arrows show inferred routes
   </footer>
+  <section id="review" hidden>
+    <header>
+      <h1>Atlas · PR Review</h1>
+      <a href="/">Screen Map</a>
+    </header>
+    <div id="review-host">Loading history…</div>
+  </section>
   <dialog aria-label="Screen inspector">
     <header>
       <h2></h2>
@@ -190,5 +210,27 @@
     <div id="strip" aria-label="Chronological history"></div>
     <div id="compare"></div>
   </dialog>
-  <script type="module" src="/atlas.mjs"></script>
+  <script type="module">
+    const query = new URLSearchParams(location.search);
+    if (query.has("pr") || query.get("view") === "pr") {
+      for (const node of document.querySelectorAll("#map-bar, main, footer")) {
+        node.hidden = true;
+      }
+      const section = document.querySelector("#review");
+      const host = document.querySelector("#review-host");
+      section.hidden = false;
+      try {
+        const [{ mountReview }, response] = await Promise.all([
+          import("/review.mjs"),
+          fetch("/history.json"),
+        ]);
+        if (!response.ok) throw new Error();
+        mountReview(host, await response.json());
+      } catch {
+        host.textContent = "History unavailable. Reload to try again.";
+      }
+    } else {
+      await import("/atlas.mjs");
+    }
+  </script>
 </html>

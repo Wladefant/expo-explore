@@ -38,7 +38,7 @@ Each completed ingest rebuilds history and replaces runs/current with a relative
 ```sh
 node build-history.mjs --root "$ATLAS_DATA"
 docker compose -p atlas-v2 -f docker-compose.atlas.yml up -d --wait
-url=http://127.0.0.1:14311
+url=http://127.0.0.1:4310
 curl -fsS "$url/healthz"
 curl -fsS "$url/history.json" | node -pe 'JSON.parse(require("fs").readFileSync(0)).current'
 curl -fsS "$url/agent/latest.json"
@@ -48,7 +48,28 @@ test -n "$clip"
 curl -fsS -r 0-15 -D - -o /dev/null "$url/blobs/sha256/$(basename "$clip")"
 ```
 
-Verify the expected commit, a 206 with Content-Range and playback/seeking. Behind the existing authentication, route `/`, `/atlas.mjs`, `/topology.mjs`, `/history.json`, `/history.v1.json`, `/screen-map.json`, `/runs/<run-id>/screen-map.json`, `/blobs/sha256/`, `/agent/` and `/explore/` to the loopback port, preserving Range and If-Range. Keep all other run files private. Recreate the service to pick up the module mounts and rebuild history once to index existing phone transitions. In the Screen Map, check the all-runs overview and one screenshot-only run. Jump to a screen, compare adjacent revisions, play a clip, and return to the same viewport. A dashed route is inferred and does not prove a tap. Keep other routes unchanged. Verify the actual edge configuration and access policy before switching. Repeat the checks against https://atlas.wladefant.de from an authenticated session. Roll back by restoring the previous proxy routes first, then running `docker compose -p atlas-v2 -f docker-compose.atlas.yml down`. The legacy store remains intact.
+Verify the expected commit, a 206 with Content-Range and playback/seeking. Keep the entire hostname behind Access, including health, status and immutable media. Route the Tunnel only to loopback and preserve Host, cookies, Range and If-Range. Never bypass Access on cache hits. The standalone nginx service serves the interactive Screen Map and PR review UI on both `/` and `/map`, plus `/atlas.mjs`, `/topology.mjs`, `/review.mjs`, `/screen-map.json`, `/runs/<run-id>/screen-map.json`, `/history.json`, `/history.v1.json`, `/blobs/sha256/`, `/agent/` and `/explore/`. Keep all other run files private. For the interactive Explore viewer, keep `/`, `/map` and its deep links, viewer assets and `/api/*` together on the existing Node origin, or mount the publication directory read-only in the Node container and set `ATLAS_DATA` to its in-container path for the same published endpoints. Node requires the viewer session from the initial document. Use distinct loopback ports for coexisting services. Keep the two history formats separate. The timeline API reads `history.v1.json` when `ATLAS_DATA` is configured. Recreate the service to pick up the module mounts and rebuild history once to index existing phone transitions. In the Screen Map, check the all-runs overview and one screenshot-only run. Jump to a screen, compare adjacent revisions, play a clip, and return to the same viewport. A dashed route is inferred and does not prove a tap. Verify the actual edge configuration and access policy before switching. Repeat the checks against https://atlas.wladefant.de from an authenticated session. Roll back by restoring the previous proxy routes first, then running `docker compose -p atlas-v2 -f docker-compose.atlas.yml down`. The legacy store remains intact.
+
+## HeyLoLo screen history
+
+Run `node build-history.mjs --root "$ATLAS_DATA"` after updating
+`phone-atlas/apps/heylolo-screen-registry.json`. This republishes the retained
+runs without rewriting their media or manifests. It cannot restore pruned or
+never-ingested runs. Add `--unresolved` for a local list of unmatched run IDs
+and source names. Keep this output private.
+
+The registry uses global journey order, six flows and `parentIds` for navigation
+edges. A null route denotes a design without its own native route. For shared
+routes, the first entry is the default. Use Figma node IDs for ambiguous exports,
+exact normalized aliases for exceptions, and whole-token prefixes in `patterns`
+for related states. The longest matching prefix wins. Check the original
+observation before assigning a numbered alias. Timestamps, hashes and unknown
+names stay separate unless there is evidence identifying the screen.
+
+The gallery reads `history.json`. Its `screenMap` includes uncaptured screens,
+while `screens` contains only actual captures. Each resolved revision retains
+`sourceName`. Multiple states from the same run remain in capture order.
+The phone index lists a run only once per canonical screen.
 
 ## Retention
 
@@ -58,3 +79,21 @@ du -sh "$ATLAS_DATA"
 ```
 
 The default is preview. After backup and review, repeat with --apply instead of --dry-run. This removes all but the newest 30 runs, including unique revisions. Choose a larger count if needed. The estimate counts logical blob bytes once, excluding metadata and filesystem overhead. External hardlinks pin blobs. Never point this tool at the legacy tree. Measure actual savings after backfill and retain a verified off-host backup before separately approving legacy retirement. The 1–2 GB goal depends on unique content and is not guaranteed.
+
+## Review pull requests
+
+Use one store per repository and public, stable screen IDs. Only ingest sanitized media and metadata suitable for the authenticated audience. Supply the same --repository owner/name on baseline captures as in the PR JSON (default Wladefant/heylolo-app). The review action exposes its trusted JSON path as the atlas_metadata output on the capture runner. Pass that file to ingestion on the trusted Atlas host along with approved evidence. No GitHub token is needed.
+
+```sh
+node ingest-run.mjs --root "$ATLAS_DATA" --input "$EXPORT" --media "$MEDIA" \
+  --id "$RUN_ID" --timestamp "$CAPTURED_AT" --pull-request "$PR_METADATA"
+node pr-comment.mjs --root "$ATLAS_DATA" --pr "$PR" > review.md
+```
+
+The JSON contains number, title, repository, base.ref, head.ref and head.sha. Alternatively pass --pr, --pr-title, --base-branch, --head-branch and --head-sha. The head must match the captured commit. Rebuild existing stores with build-history.mjs. A PR uses the latest capture at or before its timestamp for the requested development or main branch, falling back to the other branch. Without a matching target it uses the nearest of the two. The repository, product and capture format must match. Until a baseline exists the UI shows head captures only. Backfills and pruning recalculate pairs. Only screens present at the head are compared. A different poster or motion clip counts as modified. Added screens are included in Changed Only.
+
+Open /?pr=17&screen=Home in Atlas or set EXPO_EXPLORE_ATLAS_ROOT to the trusted store directory before starting the bundled local Viewer and choose History → PR review. The local session can then read the store's history and WebP/MP4 blobs. Leave the variable unset on unrelated viewers. Links follow the latest run for the PR. The comment generator prints Markdown only and replaces unsafe screen labels with opaque IDs. Never use secrets as screen names. Run node --test atlas-service/*.test.mjs and, after npm run build, node --test test/browser/pr-review.browser.mjs.
+
+## Edge verification
+
+Run `node verify-live.mjs --loopback` on the origin with a native export and a clip. Run `node verify-live.mjs --access-only` to check anonymous redirects. For the full live check use `node verify-live.mjs` with CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET supplied by a trusted environment and an Access service policy. The script never follows redirects. The origin uses gzip. Brotli can be negotiated at Cloudflare.

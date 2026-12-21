@@ -499,7 +499,7 @@ const ViewerApp = memo(function ViewerApp({ reportKey }: { reportKey: number }) 
         setError(undefined);
         return;
       }
-      if (workspaceResponse.status !== 404) {
+      if (workspaceResponse.status !== 204 && workspaceResponse.status !== 404) {
         const result: unknown = await workspaceResponse.json().catch(() => undefined);
         if (!workspaceResponse.ok) {
           throw new Error(responseRecord(result) && typeof result.error === "string"

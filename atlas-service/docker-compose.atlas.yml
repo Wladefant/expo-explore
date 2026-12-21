@@ -10,6 +10,7 @@ services:
       - ./atlas.html:/usr/share/nginx/html/atlas.html:ro
       - ./atlas.mjs:/usr/share/nginx/html/atlas.mjs:ro
       - ./topology.mjs:/usr/share/nginx/html/topology.mjs:ro
+      - ./review.mjs:/usr/share/nginx/html/review.mjs:ro
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4310/healthz"]
       interval: 30s

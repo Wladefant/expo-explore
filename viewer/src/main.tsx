@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@xyflow/react/dist/style.css";
+import { PrReview } from "./pr-review";
 import { App } from "./app";
 import { TooltipProvider } from "./components/shared/tooltip";
 import { trackUiScale } from "./utils/ui-scale";
@@ -19,10 +20,13 @@ document.documentElement.dataset.theme = initialTheme;
 document.documentElement.style.colorScheme = initialTheme;
 trackUiScale();
 
+const query = new URLSearchParams(location.search);
+const reviewingPr = query.get("view") === "pr" || (query.has("pr") && !query.has("view"));
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <TooltipProvider>
-      <App />
+      {reviewingPr ? <PrReview /> : <App />}
     </TooltipProvider>
   </StrictMode>,
 );
