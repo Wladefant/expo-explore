@@ -44,7 +44,7 @@ test("native inventory, codecs, backfill, rebuild, shared and unique retention",
         { stdio: "pipe" },
       ),
     );
-  const ingest = (id, date) =>
+  const ingest = (id, date, ...options) =>
     cli(
       "ingest-run",
       "--input",
@@ -59,6 +59,7 @@ test("native inventory, codecs, backfill, rebuild, shared and unique retention",
       "main",
       "--pr",
       "4",
+      ...options,
     );
   const generate = (file, color) =>
     execFileSync("ffmpeg", [
@@ -75,6 +76,13 @@ test("native inventory, codecs, backfill, rebuild, shared and unique retention",
     ]);
   for (const ext of ["png", "mkv", "mov", "mjpeg", "mp4"])
     generate(ext === "png" ? "01_home.png" : ext + "." + ext, "blue");
+  assert.throws(
+    () => ingest("new", 3, "--strict"),
+    (error) => /4 unmapped HeyLoLo capture/.test(error.stderr.toString()),
+  );
+  assert.deepEqual(fs.readdirSync(root + "/runs"), []);
+  assert.deepEqual(fs.readdirSync(root + "/blobs/sha256"), []);
+  assert.ok(!fs.existsSync(root + "/history.json"));
   ingest("new", 3);
   ingest("middle", 2);
   const stored = read(root + "/runs/new/run.json").screens.find(s => s.name === "child-home");

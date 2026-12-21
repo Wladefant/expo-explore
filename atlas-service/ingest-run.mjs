@@ -1,3 +1,4 @@
+import { guardCaptures } from "./canonical-guard.mjs";
 import { canonicalCapture } from "./screen-resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -63,6 +64,7 @@ function convert(input, out, clip) {
 
 await run(
   {
+    strict: { type: "boolean" },
     phone: { type: "boolean" },
     input: str,
     id: str,
@@ -135,6 +137,20 @@ await run(
     const commit = manifest?.source_sha ?? v.commit ?? headSha;
     check(!headSha || headSha === commit, "head SHA mismatch");
     check(/^[a-f0-9]{7,64}$/.test(commit ?? ""), "invalid commit");
+    const groups = new Map();
+    for (const file of v.phone ? [] : walk(media)) {
+      if (!/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)) continue;
+      const source = path.join(media, file);
+      const name = file.replace(/\.[^.]+$/, "");
+      const kind = /\.(mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)
+        ? "video"
+        : "still";
+      const group = groups.get(name) ?? {};
+      check(!group[kind], "ambiguous screen " + name);
+      group[kind] = source;
+      groups.set(name, group);
+    }
+    if (!v.phone) guardCaptures([...groups.keys()], { repository, strict: v.strict });
     const stage = fs.mkdtempSync(path.join(runs, ".ingest-"));
     async function save(source, relative, ext, expected) {
       const tmp = path.join(stage, ".copy");
@@ -193,6 +209,7 @@ await run(
             allowed.has(artifact.path), "invalid phone media");
         }
         check(!(await validateMap(map, source)).length, "invalid phone map");
+        guardCaptures(map.screens.map(s => s.id), { product, repository, strict: v.strict });
         const urls = new Map();
         for (const artifact of map.artifacts) {
           const file = artifact.path;
@@ -207,19 +224,6 @@ await run(
         }
         await save(source.mapPath, "screen-map.json", ".bin");
         if (files.includes("history.json")) await save(path.join(input, "history.json"), "history.json", ".bin");
-      }
-      const groups = new Map();
-      for (const file of v.phone ? [] : walk(media)) {
-        if (!/\.(png|webp|jpe?g|mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)) continue;
-        const source = path.join(media, file);
-        const name = file.replace(/\.[^.]+$/, "");
-        const kind = /\.(mov|mkv|mjpeg|mjpg|mp4)$/i.test(file)
-          ? "video"
-          : "still";
-        const group = groups.get(name) ?? {};
-        check(!group[kind], "ambiguous screen " + name);
-        group[kind] = source;
-        groups.set(name, group);
       }
       for (const [name, { video, still }] of groups) {
         const screen = { name };

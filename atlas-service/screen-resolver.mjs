@@ -37,9 +37,42 @@ for (const screen of registry) {
   for (const prefix of screen.patterns) prefixes.set(prefix, screen);
 }
 
+// Peel only known QA decorations. Check each intermediate name so that
+// numbered aliases (notably 05-voice) win over the generic voice screen.
+export function normalizeKey(raw) {
+  let key = raw;
+  while (!names.has(key)) {
+    const trimmed = key.replace(
+      /-(?:t\d+|v\d+|before|after|clean|fixed|miss|\d{8}t\d+z)$/,
+      "",
+    );
+    if (trimmed !== key) {
+      key = trimmed;
+      continue;
+    }
+    // Some historical labels include a meaningful device or QA prefix.
+    if (
+      /^(?:dev|private-dev|qa|phone|tablet|native)-/.test(key) &&
+      matchPattern(key)
+    )
+      break;
+    const next = key.replace(
+      /^(?:(?:batch|step|run|variant|b)-?\d+[a-z]?\d*|20\d{2}-\d{2}-\d{2}|20\d{6}t\d{6}z?|[a-f0-9]{8}|b\d+(?:p\d+[a-z]?)?|s\d+[a-z]?|a\d+[a-z]?|p\d+[a-z]?|\d+(?:[a-z]\d*)?|pr\d+|issue\d+|owner\d+|pf|phone-dev|private-dev|dev|qa|revyl|local|live|native|original|verified|verify|fresh|clean|phone|tablet|wave\d+[a-z]?|alert|cycle|c\d+|w\d+[a-z]?|interim|before|after|screen|de|en|german|english|tabs|parked|settled|back-to|returned-to|heylolo)-/,
+      "",
+    );
+    if (next === key) break;
+    key = next;
+  }
+  return key;
+}
+
+export function isCompetitor(source) {
+  return /(^|[\\/])(competitor-[^\\/]+|competitors)[\\/]/i.test(source);
+}
+
 export function resolveScreen(source) {
   const path = source.replaceAll("\\", "/").toLowerCase();
-  if (/(^|\/)(competitor-[^/]+|competitors)\//.test(path)) return;
+  if (isCompetitor(path)) return;
   const route = "/" + path.replace(/^\//, "").split(/[?#]/)[0];
   if (routes.has(route)) return routes.get(route);
   if (route.startsWith("/(child)/")) {
@@ -56,15 +89,13 @@ export function resolveScreen(source) {
   if (node) return nodes.get(node[1] + "-" + node[2]);
 
   const raw = stem.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  // Legacy and batch QA runs prefix steps with batch, step, date, locale, issue, wave, or capture IDs.
-  const key = raw
-    .replace(
-      /^(?:(?:20\d{2}-\d{2}-\d{2}|20\d{6}t\d{6}z?|[a-f0-9]{8}|b\d+(?:p\d+[a-z]?)?|batch\d+|s\d+[a-z]?|step-?\d+[a-z]?|a\d+[a-z]?|p\d+[a-z]?|\d+(?:[a-z]\d*)?|pr\d+|issue\d+|owner\d+|pf|phone-dev|private-dev|dev|qa|revyl|local|live|native|original|verified|verify|fresh|clean|phone|tablet|wave\d+[a-z]?|alert|cycle|c\d+|w\d+[a-z]?|interim|before|after|screen|de|en|german|english|tabs|parked|settled|back-to|returned-to|heylolo)-)+/,
-      "",
-    )
-    .replace(/-t\d+$/, "");
-  const exact = names.get(raw) ?? names.get(key);
+  const key = normalizeKey(raw);
+  const exact = names.get(key) ?? prefixes.get(key);
   if (exact) return exact;
+  return matchPattern(key);
+}
+
+function matchPattern(key) {
   // Match complete tokens, longest first, so usage-limits beats usage.
   for (
     let end = key.lastIndexOf("-");
@@ -74,12 +105,10 @@ export function resolveScreen(source) {
     const match = prefixes.get(key.slice(0, end));
     if (match) return match;
   }
-  const exactPrefix = prefixes.get(key);
-  if (exactPrefix) return exactPrefix;
 }
 
-export function canonicalCapture(capture, product, repository) {
-  if (
+export function isHeyLoLo(product, repository) {
+  return !(
     (repository && repository !== "Wladefant/heylolo-app") ||
     (product &&
       ![
@@ -87,8 +116,11 @@ export function canonicalCapture(capture, product, repository) {
         "com.wladefant.heylolo",
         "ai.heylolo.app",
       ].includes(product))
-  )
-    return capture;
+  );
+}
+
+export function canonicalCapture(capture, product, repository) {
+  if (!isHeyLoLo(product, repository)) return capture;
   const sourceName = capture.sourceName ?? capture.name;
   const screen = resolveScreen(sourceName);
   if (!screen) {

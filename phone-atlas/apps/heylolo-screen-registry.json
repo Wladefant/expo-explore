@@ -60,13 +60,34 @@
       "login",
       "signin",
       "atlas-036",
-      "auth-login"
+      "auth-login",
+      "email-focus",
+      "email-entered",
+      "credentials-entered",
+      "loginagain",
+      "loginerror",
+      "loginreturn",
+      "readylogin",
+      "hide-password",
+      "email-corrected",
+      "email-correction",
+      "email-blurred",
+      "password-state-recovery",
+      "dismiss-email-keyboard",
+      "login-s",
+      "email",
+      "email-s"
     ],
     "patterns": [
       "sign-in",
       "sign-in-welcome-back",
       "signin",
-      "auth-login"
+      "auth-login",
+      "loginagain",
+      "loginerror",
+      "loginreturn",
+      "readylogin",
+      "email-correction"
     ],
     "figmaNodes": [
       "68-2275"
@@ -99,14 +120,27 @@
       "password-reset",
       "reset-password-screen",
       "reset-validation",
-      "reset-email-focus"
+      "reset-email-focus",
+      "reset-password",
+      "password-recovery",
+      "reset-email",
+      "recoveredreset",
+      "resetwait",
+      "resendready",
+      "reset",
+      "reset-s",
+      "forgot",
+      "forgot-s"
     ],
     "patterns": [
       "forgot-password",
       "password-reset",
       "reset-password",
       "reset-validation",
-      "reset-email"
+      "reset-email",
+      "recoveredreset",
+      "resetwait",
+      "resendready"
     ]
   },
   {
@@ -120,7 +154,8 @@
     ],
     "aliases": [
       "sign-up-email-step",
-      "signup"
+      "signup",
+      "create-account"
     ],
     "patterns": [
       "sign-up",
@@ -195,12 +230,14 @@
     ],
     "aliases": [
       "preset-step",
-      "day0-preset"
+      "day0-preset",
+      "preset"
     ],
     "patterns": [
       "onboarding-preset",
       "preset-step",
-      "day0-preset"
+      "day0-preset",
+      "preset"
     ],
     "figmaNodes": [
       "67-1323"
@@ -216,7 +253,10 @@
       "onboarding-preset"
     ],
     "aliases": [
-      "step-name"
+      "step-name",
+      "phone-name-error",
+      "phone-01-child-profile",
+      "tablet-01-child-profile"
     ],
     "patterns": [
       "onboarding-name",
@@ -237,7 +277,8 @@
     ],
     "aliases": [
       "step-age",
-      "how-it-works"
+      "how-it-works",
+      "phone-date-picker"
     ],
     "patterns": [
       "onboarding-age",
@@ -286,7 +327,10 @@
       "custom-390x844-before",
       "custom-390x844-after",
       "custom-430x932-before",
-      "custom-430x932-after"
+      "custom-430x932-after",
+      "custom-375x667",
+      "custom-390x844",
+      "custom-430x932"
     ],
     "patterns": [
       "onboarding-interests",
@@ -327,7 +371,10 @@
       "growth-390x844-before",
       "growth-390x844-after",
       "growth-430x932-before",
-      "growth-430x932-after"
+      "growth-430x932-after",
+      "growth-375x667",
+      "growth-390x844",
+      "growth-430x932"
     ],
     "patterns": [
       "onboarding-support",
@@ -418,11 +465,13 @@
       "onboarding-emergency-contact"
     ],
     "aliases": [
-      "pin-code-step"
+      "pin-code-step",
+      "phone-pin"
     ],
     "patterns": [
       "onboarding-pin",
-      "pin-code-step"
+      "pin-code-step",
+      "phone-pin"
     ],
     "figmaNodes": [
       "129-1933",
@@ -447,7 +496,15 @@
       "social",
       "category-detail",
       "intro",
-      "summary"
+      "summary",
+      "assessment-step",
+      "assessment-next-step",
+      "einschaetzung-starten",
+      "phone-06-optional-dashboard",
+      "tablet-06-optional-dashboard",
+      "phone-dashboard-resume",
+      "slider-card",
+      "slider-dragged"
     ],
     "patterns": [
       "extended-onboarding",
@@ -485,7 +542,8 @@
       "extended-onboarding"
     ],
     "aliases": [
-      "final-screen"
+      "final-screen",
+      "ist-bereit"
     ],
     "patterns": [
       "final-onboarding",
@@ -550,7 +608,17 @@
       "atlas-025",
       "home-mic-tap-result",
       "todays-goal-card-iphone13",
-      "child-mode-entry"
+      "child-mode-entry",
+      "todays-goal-card",
+      "goal-label",
+      "goal-card",
+      "enter-child-mode",
+      "child-start-state",
+      "back-in-child-mode",
+      "dashnav-land",
+      "dev-2281-carousel",
+      "dev-971-drawing-card",
+      "child-goal-complete-native"
     ],
     "patterns": [
       "child-home",
@@ -577,7 +645,11 @@
       "more-for-today",
       "home-mic",
       "todays-goal-card",
-      "child-mode-entry"
+      "child-mode-entry",
+      "goal-label",
+      "goal-card",
+      "dev-2281-carousel",
+      "dev-971-drawing-card"
     ],
     "figmaNodes": [
       "40002949-14663",
@@ -609,7 +681,11 @@
       "atlas-034",
       "side-menu",
       "drawer-open",
-      "drawer-settled-native"
+      "drawer-settled-native",
+      "drawer-01-open",
+      "dev-956-drawer",
+      "menuchat-menu",
+      "recents3-menu"
     ],
     "patterns": [
       "child-menu",
@@ -620,7 +696,8 @@
       "drawer-open",
       "drawer-settled",
       "drawer-german",
-      "drawer-after"
+      "drawer-after",
+      "dev-956-drawer"
     ],
     "figmaNodes": [
       "40002491-12601",
@@ -645,7 +722,9 @@
       "atlas-014",
       "atlas-022",
       "atlas-023",
-      "atlas-024"
+      "atlas-024",
+      "mood-sheet",
+      "mood-tap"
     ],
     "patterns": [
       "mood-picker"
@@ -672,7 +751,10 @@
       "past-chats",
       "chats-screen",
       "history-view",
-      "atlas-006"
+      "atlas-006",
+      "history-button",
+      "history",
+      "chatsnav-tab"
     ],
     "patterns": [
       "child-chats",
@@ -683,7 +765,8 @@
       "past-chats",
       "chats-screen",
       "chats",
-      "history-view"
+      "history-view",
+      "history-button"
     ],
     "figmaNodes": [
       "40001844-8872",
@@ -776,7 +859,98 @@
       "how-t10",
       "talk-to-lolo",
       "child-stream-dot",
-      "child-settled-actions"
+      "child-settled-actions",
+      "message-sent",
+      "response",
+      "composed",
+      "thread-bottom",
+      "thread-scrolled",
+      "long-press-menu",
+      "question-typed",
+      "text-typed",
+      "bubble",
+      "compose",
+      "draft",
+      "fluffy-thread",
+      "whitespace-send",
+      "long-german-draft",
+      "child-conversation-composer",
+      "child-conversation-baseline",
+      "first-child-conversation",
+      "prompt-tile-reply",
+      "generate-image",
+      "empty-send",
+      "numbers-puzzles-reply",
+      "lolo-reply",
+      "copy-feedback",
+      "long-thread",
+      "typed-turn2",
+      "first-open-conversation",
+      "long-prompt",
+      "native-empty-composer",
+      "capped-native-composer",
+      "single-send-composer",
+      "tall-glyphs-composer",
+      "dev-2285-capped",
+      "dev-2285-reopened",
+      "dev-2517-reopen",
+      "dev-2517-synthetic-thread",
+      "existing-conversation",
+      "bedtime-cloud-reply",
+      "sea-turtle-reply",
+      "black-holes-reply",
+      "reduce-transparency-on-kb",
+      "raindrop-reply",
+      "fox-reply",
+      "honeybees-reply",
+      "genimg-open",
+      "chatcard-layout",
+      "puzzle-prompt",
+      "img-result",
+      "turn1",
+      "turn2",
+      "reopened-german-thread",
+      "followup-reply",
+      "encouragement-reply",
+      "riddle-reply",
+      "penguin-song-reply",
+      "sky-blue-reply",
+      "science-experiment-reply",
+      "off-thread",
+      "on-thread",
+      "prompt1-reply",
+      "prompt2-reply",
+      "send",
+      "followup-complete",
+      "followup-state",
+      "followup-typed",
+      "moon-response",
+      "chat2",
+      "existing-thread",
+      "completed-reply",
+      "creation-fullscreen-image",
+      "creation-loader-image",
+      "creation-result-image",
+      "chip-result",
+      "multiline-5lines",
+      "catalog-lifecycle-draft",
+      "empty-and-whitespace-send-disabled",
+      "multiline-unsent",
+      "lifecycle-synthetic-draft",
+      "recognized-spoken-draft",
+      "text-control-before-spoken-turn",
+      "compact-mic",
+      "keyboard-dismissed",
+      "after-okay",
+      "de1-reply",
+      "de2-reply",
+      "de1-after-send",
+      "de2-after-send",
+      "child-copy-action-native",
+      "input-edges",
+      "source-unknown-reply",
+      "source-unknown-streaming",
+      "reply-keyboard"
     ],
     "patterns": [
       "child-chat",
@@ -836,7 +1010,31 @@
       "tall-glyphs-composer",
       "talk-to-lolo",
       "child-stream-dot",
-      "child-settled-actions"
+      "child-settled-actions",
+      "response",
+      "thread-scrolled",
+      "draft",
+      "first-child-conversation",
+      "generate-image",
+      "typed-turn2",
+      "single-send-composer",
+      "dev-2285-capped",
+      "dev-2285-reopened",
+      "dev-2517-reopen",
+      "dev-2517-synthetic-thread",
+      "reduce-transparency-on-kb",
+      "raindrop-reply",
+      "turn1",
+      "turn2",
+      "off-thread",
+      "on-thread",
+      "chat2",
+      "existing-thread",
+      "completed-reply",
+      "multiline-unsent",
+      "recognized-spoken-draft",
+      "compact-mic",
+      "reply-keyboard"
     ],
     "figmaNodes": [
       "40000322-6620",
@@ -872,13 +1070,19 @@
       "1-image",
       "2-images",
       "2-different-file-types",
-      "uploaded-images"
+      "uploaded-images",
+      "attachment-menu",
+      "attachment-options",
+      "attach-menu",
+      "attach-sheet",
+      "pr2873-01-chooser-open"
     ],
     "patterns": [
       "chat-attachments",
       "option-1",
       "option-2",
-      "uploaded-images"
+      "uploaded-images",
+      "attach-menu"
     ],
     "figmaNodes": [
       "40001454-7522",
@@ -922,7 +1126,9 @@
       "al-disclosure",
       "ai-badge-dismissed",
       "ai-notice-visible",
-      "ai-notice-dismissed"
+      "ai-notice-dismissed",
+      "ai-badge",
+      "ai-notice"
     ],
     "patterns": [
       "ai-disclosure",
@@ -975,7 +1181,14 @@
       "tts-replay-after-fg",
       "tts-retry-after-fg",
       "tts-after-url-audio",
-      "fresh-reply-listen"
+      "fresh-reply-listen",
+      "replay-playing",
+      "tts-replay",
+      "tts-retry",
+      "tts-after",
+      "drawer-after-read-aloud",
+      "drawer-german-read-aloud",
+      "restarted-tts"
     ],
     "patterns": [
       "chat-listen",
@@ -988,7 +1201,9 @@
       "tts-replay",
       "tts-retry",
       "tts-after",
-      "fresh-reply-listen"
+      "fresh-reply-listen",
+      "drawer-after-read-aloud",
+      "drawer-german-read-aloud"
     ]
   },
   {
@@ -1022,7 +1237,10 @@
       "recording",
       "recording-immediate",
       "recording-stop",
-      "parent-voice-ring-clearance"
+      "parent-voice-ring-clearance",
+      "recording-active",
+      "interrupt-result",
+      "listening"
     ],
     "patterns": [
       "voice-mode",
@@ -1134,7 +1352,13 @@
       "atlas-011",
       "atlas-015",
       "build-quizzes",
-      "build-quizzes-screen"
+      "build-quizzes-screen",
+      "quizze-bauen",
+      "buildquiz-open",
+      "question-one",
+      "question-2-active",
+      "fullscreen-question-count",
+      "inline-question-count"
     ],
     "patterns": [
       "quiz",
@@ -1222,10 +1446,14 @@
       "child-home"
     ],
     "aliases": [
-      "manage-friends"
+      "manage-friends",
+      "freunde-verwalten",
+      "friend-management-coming-soon",
+      "friendssoon-tap"
     ],
     "patterns": [
-      "manage-friends"
+      "manage-friends",
+      "freunde-verwalten"
     ],
     "figmaNodes": [
       "40000297-5750"
@@ -1371,7 +1599,14 @@
       "starter",
       "story-gen",
       "daily-story",
-      "write-stories"
+      "write-stories",
+      "fit-creating",
+      "fit-intro",
+      "fit-wizard-closed",
+      "fit-wizard1",
+      "fit-wizard2",
+      "qa-before-creating-annotation",
+      "faithful-q3-expanded"
     ],
     "patterns": [
       "story-mode",
@@ -1381,7 +1616,13 @@
       "story-gen",
       "stories",
       "daily-story",
-      "write-stories"
+      "write-stories",
+      "fit-creating",
+      "fit-intro",
+      "fit-wizard-closed",
+      "fit-wizard1",
+      "fit-wizard2",
+      "qa-before-creating-annotation"
     ],
     "figmaNodes": [
       "40001865-10895",
@@ -1464,12 +1705,16 @@
       "melody",
       "melodies",
       "melodies-scrolled-blur",
-      "melodies-after-bg"
+      "melodies-after-bg",
+      "song-creation",
+      "new-cloud-song"
     ],
     "patterns": [
       "melody-maker",
       "melody",
-      "melodies"
+      "melodies",
+      "song-creation",
+      "new-cloud-song"
     ],
     "figmaNodes": [
       "40002511-14015"
@@ -1488,14 +1733,21 @@
       "describe-a-song",
       "melody-maker-create",
       "melody-maker-confirmation",
-      "describe-song"
+      "describe-song",
+      "melodyform-hub",
+      "describe-first-route",
+      "f051-rev172-describe-song",
+      "describe-keyboard",
+      "describe"
     ],
     "patterns": [
       "melody-describe",
       "describe-a-song",
       "melody-maker-create",
       "melody-maker-confirmation",
-      "describe-song"
+      "describe-song",
+      "describe-first-route",
+      "describe-keyboard"
     ],
     "figmaNodes": [
       "40002509-13401",
@@ -1516,7 +1768,8 @@
     ],
     "aliases": [
       "melody-maker-recording",
-      "record-own"
+      "record-own",
+      "record-my-own"
     ],
     "patterns": [
       "melody-record",
@@ -1547,7 +1800,13 @@
       "lyrics-closed",
       "lyrics-mom-end",
       "lyrics-mom-scrolled-end",
-      "lyrics-available-but-closed"
+      "lyrics-available-but-closed",
+      "new-song-playing",
+      "lyrics",
+      "first-lyrics",
+      "drawer-closed-on-no-lyrics",
+      "switched-song-lyrics",
+      "melody-after-bg"
     ],
     "patterns": [
       "melody-player",
@@ -1558,7 +1817,12 @@
       "lyrics-open",
       "lyrics-closed",
       "lyrics-mom",
-      "lyrics-available"
+      "lyrics-available",
+      "lyrics",
+      "first-lyrics",
+      "drawer-closed-on-no-lyrics",
+      "switched-song-lyrics",
+      "melody-after-bg"
     ],
     "figmaNodes": [
       "40002504-11818",
@@ -1605,13 +1869,20 @@
     "aliases": [
       "my-melodies",
       "meine-melodien",
-      "player-back-to-my-melodies"
+      "player-back-to-my-melodies",
+      "mymelodies-hub",
+      "back-my-melodies",
+      "melodies-favorites",
+      "dev-my-melodies",
+      "broken-cover-row-native",
+      "valid-cover-row-native"
     ],
     "patterns": [
       "melody-library",
       "my-melodies",
       "meine-melodien",
-      "player-back-to-my-melodies"
+      "player-back-to-my-melodies",
+      "dev-my-melodies"
     ],
     "figmaNodes": [
       "40002506-12146",
@@ -1635,7 +1906,9 @@
       "game-new",
       "game",
       "games",
-      "snake"
+      "snake",
+      "racing-request",
+      "dedicated-racing"
     ],
     "patterns": [
       "build-games",
@@ -1645,7 +1918,8 @@
       "game-new",
       "game",
       "games",
-      "snake"
+      "snake",
+      "dedicated-racing"
     ],
     "figmaNodes": [
       "40002422-12667",
@@ -1668,7 +1942,9 @@
       "game-ready",
       "game-play",
       "gameweb",
-      "game-playing"
+      "game-playing",
+      "racer-playing",
+      "touch-controls"
     ],
     "patterns": [
       "game-player",
@@ -1741,7 +2017,27 @@
       "comic-alert",
       "studio-main",
       "studio-comic-first-state",
-      "short-films-entry"
+      "short-films-entry",
+      "comic-and-coloring",
+      "studio-01-grid",
+      "studio-comic",
+      "kreativstudio",
+      "reopened-studio",
+      "comics-entry",
+      "comics-repeat",
+      "grow-a-plant-entry",
+      "cooking-play-entry",
+      "audio-adventures-entry",
+      "draw-along-entry",
+      "films-hub",
+      "audioadv-dialog",
+      "drawalong-dismiss",
+      "hub-cleared",
+      "cooking-hub",
+      "plant-open",
+      "dev-coloring-coming-soon",
+      "private-dev-studio-menu",
+      "studio"
     ],
     "patterns": [
       "creative-studio",
@@ -1756,7 +2052,9 @@
       "comic-alert",
       "studio-main",
       "studio-comic",
-      "short-films"
+      "short-films",
+      "comic-and-coloring",
+      "dev-coloring-coming-soon"
     ],
     "figmaNodes": [
       "40002492-11308"
@@ -1776,13 +2074,18 @@
       "selection-mode",
       "delete-confirmation",
       "atlas-026",
-      "atlas-030"
+      "atlas-030",
+      "gallery",
+      "edge-swipe-gallery",
+      "sketch-open",
+      "daily-drawing-destination"
     ],
     "patterns": [
       "sketchbook",
       "sketchbook-home",
       "selection-mode",
-      "delete-confirmation"
+      "delete-confirmation",
+      "daily-drawing-destination"
     ],
     "figmaNodes": [
       "40002496-19142",
@@ -1812,7 +2115,18 @@
       "atlas-029",
       "color-picker-open",
       "swatch-red",
-      "swatch-blue"
+      "swatch-blue",
+      "canvas-screen",
+      "canvas-header",
+      "new-drawing",
+      "color-picker",
+      "swatch",
+      "blank-canvas",
+      "blank-valid-stroke",
+      "blank-after-cancel",
+      "drawing1-stroke",
+      "dev-1559",
+      "existing-drawing-pen-native"
     ],
     "patterns": [
       "sketchbook-drawing",
@@ -1823,7 +2137,10 @@
       "drawing",
       "sketchbook-blank-canvas",
       "color-picker",
-      "swatch-"
+      "swatch-",
+      "canvas-header",
+      "swatch",
+      "dev-1559"
     ],
     "figmaNodes": [
       "40002493-11701",
@@ -1844,7 +2161,9 @@
     ],
     "aliases": [
       "draw-with-heylolo",
-      "atlas-028"
+      "atlas-028",
+      "lessons-screen",
+      "draw-menu"
     ],
     "patterns": [
       "sketchbook-lessons",
@@ -1870,9 +2189,16 @@
     "parentIds": [
       "sketchbook-lessons"
     ],
-    "aliases": [],
+    "aliases": [
+      "mouse-lesson",
+      "mouse-step1",
+      "mouse-step2",
+      "lesson-after-cancel",
+      "lesson-valid-stroke"
+    ],
     "patterns": [
-      "sketchbook-lesson"
+      "sketchbook-lesson",
+      "mouse-step1"
     ]
   },
   {
@@ -1884,9 +2210,16 @@
     "parentIds": [
       "sketchbook-lesson"
     ],
-    "aliases": [],
+    "aliases": [
+      "formen-picker",
+      "grosses-a",
+      "kreis-traced"
+    ],
     "patterns": [
-      "guided-tracing"
+      "guided-tracing",
+      "formen-picker",
+      "grosses-a",
+      "kreis-traced"
     ]
   },
   {
@@ -1917,7 +2250,9 @@
       "vocabulary-hub",
       "wortschatz-hub",
       "vocab-check",
-      "vocabulary-entry-native-review"
+      "vocabulary-entry-native-review",
+      "vocab-grow-words",
+      "vocab-overview"
     ],
     "patterns": [
       "grow-my-words",
@@ -1943,11 +2278,14 @@
       "vocabulary"
     ],
     "aliases": [
-      "learn-a-language"
+      "learn-a-language",
+      "learn-language",
+      "learn-spanish"
     ],
     "patterns": [
       "vocabulary-languages",
-      "learn-a-language"
+      "learn-a-language",
+      "learn-spanish"
     ],
     "figmaNodes": [
       "40002893-13489",
@@ -1966,7 +2304,8 @@
     "aliases": [
       "german",
       "wortschatz-themes",
-      "wortschatz-themes-more"
+      "wortschatz-themes-more",
+      "themes"
     ],
     "patterns": [
       "vocabulary-themes",
@@ -1986,7 +2325,9 @@
       "vocabulary-themes"
     ],
     "aliases": [
-      "big-feelings"
+      "big-feelings",
+      "animals",
+      "learn-spanish-tiere"
     ],
     "patterns": [
       "vocabulary-theme",
@@ -2055,7 +2396,9 @@
       "child-home"
     ],
     "aliases": [
-      "homework"
+      "homework",
+      "back-at-helper",
+      "close-scanner"
     ],
     "patterns": [
       "homework-helper",
@@ -2122,10 +2465,25 @@
       "child-home"
     ],
     "aliases": [
-      "badges-screen"
+      "badges-screen",
+      "child-badges",
+      "badge-detail",
+      "badge-earned",
+      "badge-locked",
+      "badge-shelf",
+      "abzeichen",
+      "dev-995-accomplishments",
+      "private-dev-badges"
     ],
     "patterns": [
-      "badges"
+      "badges",
+      "child-badges",
+      "badge-detail",
+      "badge-earned",
+      "badge-locked",
+      "abzeichen",
+      "dev-995-accomplishments",
+      "private-dev-badges"
     ],
     "figmaNodes": [
       "40002430-12519"
@@ -2151,7 +2509,8 @@
       "col-active-pill-default",
       "stories-pill-miss",
       "melodies-pill-miss",
-      "collections-pills"
+      "collections-pills",
+      "col-active-pill"
     ],
     "patterns": [
       "collections",
@@ -2197,7 +2556,10 @@
     "parentIds": [
       "collections"
     ],
-    "aliases": [],
+    "aliases": [
+      "sammlungen-geschichten",
+      "geschichten-list"
+    ],
     "patterns": [
       "collections-stories"
     ],
@@ -2215,7 +2577,8 @@
       "collections"
     ],
     "aliases": [
-      "discoveries"
+      "discoveries",
+      "reopen-entdeckungen"
     ],
     "patterns": [
       "collections-discoveries"
@@ -2235,11 +2598,16 @@
     ],
     "aliases": [
       "media",
-      "collections-images"
+      "collections-images",
+      "medien",
+      "rapid-switch-to-medien",
+      "fotos-settled",
+      "images-settled"
     ],
     "patterns": [
       "collections-media",
-      "collections-images"
+      "collections-images",
+      "medien"
     ],
     "figmaNodes": [
       "40002537-12826"
@@ -2254,7 +2622,9 @@
     "parentIds": [
       "collections"
     ],
-    "aliases": [],
+    "aliases": [
+      "fullscreen-viewer"
+    ],
     "patterns": [
       "media-viewer"
     ],
@@ -2428,7 +2798,18 @@
       "child-choose-voice",
       "gemini-tts-aoede-selected",
       "zephyr-preview",
-      "warmstoryteller"
+      "warmstoryteller",
+      "gemini-tts",
+      "matilda-preview",
+      "classic-lolo",
+      "reopen-tap-classic-lolo",
+      "fenrir",
+      "private-b23-fenrir",
+      "achernar",
+      "kore",
+      "zephyr",
+      "adventure-selected",
+      "adventure-speaker-tapped"
     ],
     "patterns": [
       "choose-voice",
@@ -2443,7 +2824,12 @@
       "child-choose-voice",
       "gemini-tts",
       "zephyr-preview",
-      "warmstoryteller"
+      "warmstoryteller",
+      "classic-lolo",
+      "fenrir",
+      "private-b23-fenrir",
+      "kore",
+      "zephyr"
     ]
   },
   {
@@ -2462,14 +2848,21 @@
       "image-model",
       "image-model-picker",
       "image-generated",
-      "image-gen-progress"
+      "image-gen-progress",
+      "choose-pictures",
+      "child-image-model",
+      "picture-picker",
+      "dev-picture-picker",
+      "different-model-selected"
     ],
     "patterns": [
       "settings-image-model",
       "image-models",
       "settings-pictures",
       "image-model",
-      "image-gen"
+      "image-gen",
+      "picture-picker",
+      "dev-picture-picker"
     ],
     "figmaNodes": [
       "40002668-14535"
@@ -2585,7 +2978,10 @@
       "sound-settled",
       "sound-and-haptics-on",
       "sound-and-haptics-off",
-      "child-sound-label-native"
+      "child-sound-label-native",
+      "sound-toggled",
+      "haptics-toggled",
+      "sound-and-haptics"
     ],
     "patterns": [
       "sound-vibration",
@@ -2635,7 +3031,14 @@
       "forgot-pin-screen",
       "forgot-pin-inline",
       "pin-centered-dots",
-      "pin-retry"
+      "pin-retry",
+      "pin-initial",
+      "wrong-pin",
+      "correct-pin-while-locked",
+      "lockout-5-wrong",
+      "parent-mode-prompt",
+      "tap-pin",
+      "pin"
     ],
     "patterns": [
       "parent-pin",
@@ -2654,7 +3057,9 @@
       "forgot-pin",
       "pin-centered",
       "pin-retry",
-      "correct-pin"
+      "correct-pin",
+      "correct-pin-while-locked",
+      "lockout-5-wrong"
     ],
     "figmaNodes": [
       "68-3593"
@@ -2752,7 +3157,9 @@
     "parentIds": [
       "parent-home"
     ],
-    "aliases": [],
+    "aliases": [
+      "dev-switch-child-heading-native"
+    ],
     "patterns": [
       "child-switcher"
     ],
@@ -2825,14 +3232,23 @@
     ],
     "aliases": [
       "parent-chat-home",
-      "random-chat"
+      "random-chat",
+      "parent-assistant",
+      "dev-parent-composer",
+      "dev-parent-draft",
+      "pch-empty",
+      "issue794-turn",
+      "issue794-counted"
     ],
     "patterns": [
       "parent-chat",
       "parent-chat-home",
       "random-chat",
       "parent-draft",
-      "parent-composer"
+      "parent-composer",
+      "parent-assistant",
+      "dev-parent-composer",
+      "dev-parent-draft"
     ],
     "figmaNodes": [
       "40001392-8560",
@@ -2939,7 +3355,8 @@
       "child-conversations-review"
     ],
     "aliases": [
-      "viewing-full-transcript"
+      "viewing-full-transcript",
+      "transcript-review"
     ],
     "patterns": [
       "child-chat-review",
@@ -3021,9 +3438,14 @@
     "parentIds": [
       "manage-family-members"
     ],
-    "aliases": [],
+    "aliases": [
+      "edit-child-dob",
+      "edit-child-name"
+    ],
     "patterns": [
-      "edit-family-member"
+      "edit-family-member",
+      "edit-child-dob",
+      "edit-child-name"
     ]
   },
   {
@@ -3100,12 +3522,18 @@
     "aliases": [
       "support-areas",
       "/(parent)/settings-support-areas",
-      "parent-support-areas"
+      "parent-support-areas",
+      "support-tiles",
+      "lower-support-tiles",
+      "support-area-tiles"
     ],
     "patterns": [
       "child-support-areas",
       "support-areas",
-      "parent-support-areas"
+      "parent-support-areas",
+      "support-tiles",
+      "lower-support-tiles",
+      "support-area-tiles"
     ],
     "figmaNodes": [
       "40002425-12234"
@@ -3129,7 +3557,15 @@
       "lang-picker-de",
       "lang-switched-en",
       "lang-switched-de",
-      "parent-app-language"
+      "parent-app-language",
+      "lang-picker",
+      "lang-switched",
+      "lang-en",
+      "lang-de",
+      "language-options",
+      "language-en",
+      "language-de",
+      "rtl-language"
     ],
     "patterns": [
       "app-language",
@@ -3137,7 +3573,8 @@
       "lang-en",
       "lang-picker",
       "lang-switched",
-      "parent-app-language"
+      "parent-app-language",
+      "language-en"
     ]
   },
   {
@@ -3166,12 +3603,18 @@
     "aliases": [
       "notification-settings-parent",
       "/(parent)/settings-notifications",
-      "parent-notification"
+      "parent-notification",
+      "notif-after-noop",
+      "notif-mood",
+      "notif-safety"
     ],
     "patterns": [
       "parent-notifications",
       "notification-settings-parent",
-      "parent-notification"
+      "parent-notification",
+      "notif-after-noop",
+      "notif-mood",
+      "notif-safety"
     ],
     "figmaNodes": [
       "68-3898"
@@ -3244,7 +3687,9 @@
       "abo-details",
       "abo-scrolled",
       "abo-plan-card",
-      "abo-familie-plus-card"
+      "abo-familie-plus-card",
+      "abo-plan",
+      "abo-familie"
     ],
     "patterns": [
       "subscription",
@@ -3253,7 +3698,8 @@
       "abo-details",
       "abo-scrolled",
       "abo-plan-card",
-      "abo-familie"
+      "abo-familie",
+      "abo-plan"
     ],
     "figmaNodes": [
       "40000453-7446"
@@ -3378,7 +3824,8 @@
       "parent-usage",
       "nutzungslimits-top",
       "nutzungslimits-scrolled",
-      "nutzungslimits-bottom"
+      "nutzungslimits-bottom",
+      "nutzungslimits"
     ],
     "patterns": [
       "usage-limits",
@@ -3403,7 +3850,10 @@
       "wake-time-picker",
       "bedtime-explain",
       "school-days-only",
-      "parent-bedtime-picker"
+      "parent-bedtime-picker",
+      "native-school-days",
+      "bedtime-selected",
+      "time-saved"
     ],
     "patterns": [
       "time-management",
@@ -3413,7 +3863,8 @@
       "wake-time-picker",
       "bedtime-explain",
       "school-days-only",
-      "parent-bedtime-picker"
+      "parent-bedtime-picker",
+      "native-school-days"
     ],
     "figmaNodes": [
       "68-3965"
@@ -3430,7 +3881,9 @@
     ],
     "aliases": [
       "friend-request",
-      "parent-friend-requests"
+      "parent-friend-requests",
+      "disposable-sender-list",
+      "single-ignore-pending-empty"
     ],
     "patterns": [
       "friend-requests",
@@ -3451,7 +3904,9 @@
     "parentIds": [
       "friend-requests"
     ],
-    "aliases": [],
+    "aliases": [
+      "disposable-sender-detail-name-native"
+    ],
     "patterns": [
       "review-friend-request"
     ],
@@ -3618,7 +4073,10 @@
       "emergency-contact",
       "/(parent)/settings-emergency-contact",
       "ps-notfallkontakte-clean-header",
-      "add-contact-form"
+      "add-contact-form",
+      "parent-emergency-contacts",
+      "ps-notfallkontakte",
+      "emergency-de"
     ],
     "patterns": [
       "emergency-contacts",
@@ -3641,11 +4099,14 @@
       "safety-center"
     ],
     "aliases": [
-      "parent-safe-places"
+      "parent-safe-places",
+      "safe-zone-gate",
+      "parent-location"
     ],
     "patterns": [
       "safe-places",
-      "parent-safe-places"
+      "parent-safe-places",
+      "parent-location"
     ],
     "figmaNodes": [
       "40002718-17998",
@@ -3681,7 +4142,9 @@
     "parentIds": [
       "add-safe-place"
     ],
-    "aliases": [],
+    "aliases": [
+      "safe-place-confirmation"
+    ],
     "patterns": [
       "safe-place-added"
     ]
@@ -3754,13 +4217,15 @@
       "parent-security",
       "/(parent)/settings-security",
       "security-change-pin",
-      "change-pin-screen"
+      "change-pin-screen",
+      "change-pin"
     ],
     "patterns": [
       "security-settings",
       "parent-security",
       "security-change-pin",
-      "change-pin-screen"
+      "change-pin-screen",
+      "change-pin"
     ]
   },
   {
@@ -3774,12 +4239,16 @@
     ],
     "aliases": [
       "parent-consent",
-      "parent-privacy-consent"
+      "parent-privacy-consent",
+      "phone-02-parent-consent",
+      "tablet-02-parent-consent",
+      "phone-consent"
     ],
     "patterns": [
       "parental-consent",
       "parent-consent",
-      "parent-privacy-consent"
+      "parent-privacy-consent",
+      "phone-consent"
     ]
   },
   {
@@ -3825,13 +4294,24 @@
       "parent-your-data",
       "deine-daten-top",
       "deine-daten-scrolled",
-      "parent-owndata-history-page"
+      "parent-owndata-history-page",
+      "deine-daten",
+      "danger-zone",
+      "f051-rev172-danger-zone",
+      "privacy-consent",
+      "private-dev-parent-owndata",
+      "press-cancel-probe-your-data",
+      "privacy-screen"
     ],
     "patterns": [
       "your-data",
       "parent-your-data",
       "deine-daten",
-      "parent-owndata"
+      "parent-owndata",
+      "danger-zone",
+      "f051-rev172-danger-zone",
+      "private-dev-parent-owndata",
+      "press-cancel-probe-your-data"
     ]
   },
   {
@@ -3844,7 +4324,8 @@
       "your-data"
     ],
     "aliases": [
-      "parent-account-deletion-ui"
+      "parent-account-deletion-ui",
+      "parent-account-deletion"
     ],
     "patterns": [
       "delete-account",
