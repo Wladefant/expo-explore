@@ -94,6 +94,21 @@ The JSON contains number, title, repository, base.ref, head.ref and head.sha. Al
 
 Open /?pr=17&screen=Home in Atlas or set EXPO_EXPLORE_ATLAS_ROOT to the trusted store directory before starting the bundled local Viewer and choose History → PR review. The local session can then read the store's history and WebP/MP4 blobs. Leave the variable unset on unrelated viewers. Links follow the latest run for the PR. The comment generator prints Markdown only and replaces unsafe screen labels with opaque IDs. Never use secrets as screen names. Run node --test atlas-service/*.test.mjs and, after npm run build, node --test test/browser/pr-review.browser.mjs.
 
+## Audit and compare published runs
+
+Run these read-only commands from the repository root with `ATLAS_DATA` set, or pass `--root <store>` to either command.
+
+```sh
+node atlas-service/audit-consistency.mjs --strict
+node atlas-service/release-changelog.mjs --before ota4 --after ota5 > changes.md
+```
+
+Audit prints JSON on stdout and a summary on stderr. Use `--json` to suppress the summary. Findings exit 1 only with `--strict`. Run after publication has settled. The audit hashes every blob and checks both indexes, phone map membership, canonical identities, timestamps and the current symlink. It uses the HeyLoLo registry only for the same stores as ingestion.
+
+Open History → Releases or `/releases?before=ota4&after=ota5`. The selectors use published run IDs, defaulting to the last two runs. Use comparable, complete capture sets. An absent screen counts as added or removed even when the run covered only part of the app. A change to a poster or clip hash counts as a visual change, including a re-encode. Markdown links are relative to the authenticated origin. Recreate the nginx container to mount the new modules.
+
+In the bundled Viewer, choose Compare → Split. HeyLoLo registry nodes match canonical history captures whose source names include the exported node ID (for example `public__40000822-7725__launch`). If only a node ID exists, choose a local image export for the current session. Alternatively, place an optional `review-enrichment.v1.json` in the Atlas root with `{"screens":{"launch":{"figmaImage":"/blobs/sha256/<64 lowercase hex characters>.webp"}}}`. Explicit images take precedence. Only published WebP paths are served from this sidecar. Choose 3-way split or adjust Figma opacity over After.
+
 ## Edge verification
 
 Run `node verify-live.mjs --loopback` on the origin with a native export and a clip. Run `node verify-live.mjs --access-only` to check anonymous redirects. For the full live check use `node verify-live.mjs` with CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET supplied by a trusted environment and an Access service policy. The script never follows redirects. The origin uses gzip. Brotli can be negotiated at Cloudflare.

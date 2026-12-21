@@ -159,6 +159,7 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
       <header className="history-row">
         <h2>History &amp; evolution</h2>
         <span>{remote === undefined ? "Loading history…" : remote.length || workspace ? summary : "Current run only"}</span>
+        <a href="/releases">Releases</a>
         <a href={"?view=pr&pr=" + encodeURIComponent(query.get("pr") ?? "")}>PR review</a>
         <button onClick={close}>Close</button>
       </header>

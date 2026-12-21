@@ -1,3 +1,4 @@
+import { publishedFigmaImage, type ReviewEnrichment } from "../contracts/figma.js";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import {
@@ -777,6 +778,22 @@ function createRequestHandler(
         const root = await realpath(atlas);
         const relativePath = path.slice("/api/atlas/".length);
         const blob = /^blobs\/sha256\/([a-f0-9]{64})\.(webp|mp4)$/.exec(relativePath);
+        if (relativePath === "review-enrichment.v1.json") {
+          const file = resolve(root, relativePath);
+          if (!(await lstat(file).catch(() => undefined))?.isFile()) {
+            sendJson(response, 200, {}, headOnly);
+            return;
+          }
+          // Only expose published media references, never private review notes.
+          const { screens } = JSON.parse(await readFile(file, "utf8")) as ReviewEnrichment;
+          const references = Object.entries(screens ?? {}).flatMap(([id, entry]) => {
+            const image = publishedFigmaImage(entry?.figmaImage);
+            return image
+              ? [[id, { figmaImage: image }]] : [];
+          });
+          sendJson(response, 200, { screens: Object.fromEntries(references) }, headOnly);
+          return;
+        }
         if (!blob && relativePath !== "history.json") {
           sendJson(response, 404, { error: "Unknown Atlas resource" }, headOnly);
           return;

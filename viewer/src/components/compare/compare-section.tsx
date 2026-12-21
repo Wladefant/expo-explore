@@ -18,6 +18,8 @@ import { ChangeOutlines, ignoredSystemRegions, SwipeCompare, SystemRegionBands, 
 import type { SystemRegion } from "../../utils/review-model";
 import { placeholderFor, presentedChanges, splitForAssistiveTechnology } from "../../utils/presented-changes";
 import { CompareNav, WhatChangedPopover } from "./compare-header";
+import { useFigma } from "./figma";
+import { isHeyLoLo } from "../../../../atlas-service/topology.mjs";
 import "./compare-section.css";
 
 export type CompareMode = "split" | "swipe" | "flip";
@@ -358,6 +360,7 @@ export function CompareSection(props: CompareSectionProps) {
   } = compare;
   const sectionRef = useRef<HTMLElement>(null);
   useBarGeometry(sectionRef, Boolean(screen && screenDiff));
+  const figma = useFigma(props.screenId, screen?.route, isHeyLoLo(props.diff.map), !motion && compare.comparable && mode === "split");
 
   if (!screen || !screenDiff) {
     return (
@@ -416,10 +419,16 @@ export function CompareSection(props: CompareSectionProps) {
         </div>
       </header>
 
+      {figma.controls}
       {motion ? <MotionComparePlayer key={props.screenId} pair={motion}
-        onFallback={() => setFailed(screenDiff)} /> : <div ref={compare.stageRef} className={`compare-stage mode-${mode}`}>
+        onFallback={() => setFailed(screenDiff)} /> : <div ref={compare.stageRef} data-figma={figma.mode} className={`compare-stage mode-${mode}`}>
         {/* Every mode names Before and After in a row above the screenshots. */}
+        {figma.mode === "split" && <figure className="compare-side">
+          <figcaption className="compare-side-label">Figma</figcaption>
+          <div className="compare-frame-wrap"><div className="compare-frame">{figma.image}</div></div>
+        </figure>}
         <CompareStage
+          figmaOverlay={figma.mode === "overlay" ? figma.image : null}
           mode={mode}
           swipeLabels="above"
           diff={screenDiff}
@@ -463,6 +472,7 @@ export function compareNotes(screenDiff: ScreenDiff, factCount: number, statusBa
 }
 
 type StageProps = {
+  figmaOverlay?: ReactNode;
   mode: CompareMode;
   /**
    * Where Split names Before and After: `above` is a caption row over each frame, `inside` puts
@@ -644,6 +654,7 @@ export function CompareStage(props: StageProps) {
                 ) : (
                   <ScreenshotPlaceholder label={placeholderFor(side, diff.status, diff.captureNotes)} />
                 )}
+                {side === "after" && props.figmaOverlay}
                 {src ? sideOverlay(side) : null}
               </div>
               {props.labels === "inside" ? (
