@@ -8,7 +8,9 @@ import { createBrowserVite } from "../helpers/browser-vite.mjs";
 const entry = `
 import { createRoot } from "react-dom/client";
 import { MotionComparePlayer } from "/src/components/compare/motion-compare-player.tsx";
-const clip = { id: "tap", src: window.clip, fps: 10 };
+const clip = { id: "tap", src: window.clip, fps: 10, peaks: [0, 0.5, 1],
+  frameTimeline: [{ atMs: 200, gapMs: 33, motionDelta: 0 }, { atMs: 800, gapMs: 70, motionDelta: 0.6 }],
+  markers: [{ kind: "tts_first_audio", atMs: 400 }] };
 createRoot(document.getElementById("root")).render(
   <MotionComparePlayer pair={{before: clip, after: clip}} onFallback={() => document.title = "failed"} />
 );
@@ -48,6 +50,15 @@ async function exercisePlayer(t, fallback) {
   const videos = page.locator("video");
   const times = () => videos.evaluateAll(nodes => nodes.map(v => v.currentTime));
   await expect(page.getByText("Play", { exact: true })).toBeEnabled();
+  await page.getByText(/Jump to worst jank/).click();
+  assert.deepEqual(await times(), [0.8, 0.8]);
+  await page.getByText("B · tts first audio").click();
+  assert.deepEqual(await times(), [0.4, 0.4]);
+  await expect(page.getByLabel("Audio waveform")).toBeVisible();
+  for (const [name, muted] of [["Before", [false, true]], ["After", [true, false]], ["Mute", [true, true]]]) {
+    await page.getByRole("button", { name: "Audio " + name }).click();
+    assert.deepEqual(await videos.evaluateAll(nodes => nodes.map(v => v.muted)), muted);
+  }
   await page.getByLabel("Timeline").evaluate(input => {
     input.valueAsNumber = 0.5;
     input.dispatchEvent(new Event("input", { bubbles: true }));

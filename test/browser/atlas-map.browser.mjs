@@ -28,7 +28,7 @@ test("static screenshot history supports search, compare, motion and run selecti
     screens: {
       "child-home": [
         { run: "old", poster: "/one.webp" },
-        { run: "new", poster: "/two.webp", clip: "/clip.mp4" },
+        { run: "new", poster: "/two.webp", clip: "/clip.mp4", preview: "/motion.webp", strip: "/strip.webp", peaks: [0,1], markers: [{kind:"sfx",atMs:10}] },
       ],
       collections: [{ run: "new", poster: "/three.webp" }],
     },
@@ -65,7 +65,18 @@ test("static screenshot history supports search, compare, motion and run selecti
   assert.equal(await camera(), fitted);
   await page.getByLabel("Find a screen").fill("child");
   await page.getByText("Jump").click();
-  await page.locator(".node:focus").click();
+  const card = page.locator(".node:focus");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await card.hover();
+  await expect(card.locator("img")).toHaveAttribute("src", "/two.webp");
+  await page.mouse.move(0, 0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await card.hover();
+  await expect(card.locator("img")).toHaveAttribute("src", "/motion.webp");
+  await card.click();
+  await expect(page.getByLabel("Audio waveform")).toBeVisible();
+  await expect(page.getByText("sfx · 10 ms")).toBeVisible();
+  await expect(page.getByAltText("Eight motion keyframes")).toHaveAttribute("src", "/strip.webp");
   await expect(page.locator("#strip button")).toHaveCount(2);
   await expect(page.locator("figure")).toHaveCount(2);
   await expect(page.locator("video[controls]")).toHaveAttribute(

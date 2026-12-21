@@ -4,7 +4,11 @@ Review with Gemini Helium before any staging action. No changes to the old watch
 
 ## Prepare
 
-After approval, on akamai-iad-staging use a reviewed checkout of this branch. Run from atlas-service on Linux with Node 22+, FFmpeg with libx264 and libwebp, nginx, curl and Docker Compose. Use a single local filesystem supporting hardlinks and atomic rename. Use only trusted, sanitized exports and recordings. Source files must be immutable during ingestion. The service strips audio and metadata from derivatives. Native originals remain byte-identical on disk. Check free space for unique originals, derivatives and temporary copies.
+After approval, on akamai-iad-staging use a reviewed checkout of this branch. Run from atlas-service on Linux with Node 22+, FFmpeg with libx264 and libwebp, nginx, curl and Docker Compose. Use a single local filesystem supporting hardlinks and atomic rename. Use only trusted, sanitized exports and recordings. Source files must be immutable during ingestion. The service removes container metadata but **retains the first audio track** as AAC automatically. The optional `--preserve-audio` flag makes that intent explicit. Remove sensitive audio before ingest. Install ffprobe and FFmpeg with AAC and libwebp_anim support.
+
+For a recording named `home.mp4`, optional `home.markers.json` contains an array such as `[{"kind":"tap","atMs":400},{"kind":"tts_first_audio","atMs":790},{"kind":"sfx","atMs":950}]`. Times are relative to the beginning of the recording. Phone maps can provide the same array on the clip. Generated previews loop the first four seconds at 8 fps. The eight-frame strip covers the entire recording. Frame gaps above 33 ms measure capture cadence, which includes transport delays and screenshot fallback. They cannot establish device rendering performance.
+
+Native originals remain byte-identical on disk. Check free space for unique originals, derivatives and temporary copies.
 
 ```sh
 set -eu

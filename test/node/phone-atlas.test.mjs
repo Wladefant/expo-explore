@@ -198,7 +198,8 @@ test("preset to validated map, FFmpeg video, Atlas ingest and history", media, a
   assert.equal(map.transitions[0].fromScreenId, map.transitions[1].toScreenId);
   const stored = join(root, "runs", "phone-test");
   const store = new ExploreStore(stored);
-  assert.deepEqual(await validateMap(await store.read(), store), []);
+  const published = await store.read();
+  assert.deepEqual(await validateMap(published, store), []);
   for (const [file, schema] of [
     ["screen-map", "screen-map"],
     ["history", "history"],
@@ -216,9 +217,18 @@ test("preset to validated map, FFmpeg video, Atlas ingest and history", media, a
   const history = await json(join(root, "history.v1.json"));
   assert.deepEqual(history.screenRevisions[map.screens[0].id], ["phone-test"]);
   assert.ok(new Ajv2020().compile(await json("schema/history.v1.schema.json"))(history));
-  for (const screen of map.screens) {
+  for (const screen of published.screens) {
     const [clip] = screen.clips;
     assert.ok(clip.fps > 0 && clip.fps < 50 && clip.triggerAction);
+    assert.ok(clip.observedFps > 0 && clip.settleMs > 0);
+    assert.ok(clip.maxFrameGapMs >= clip.p95FrameGapMs);
+    assert.equal(clip.jankFrameCount, clip.frameTimeline.filter(f => f.gapMs > 33).length);
+    assert.ok(clip.frameTimeline.every((f, i, frames) =>
+      (!i || f.atMs >= frames[i-1].atMs) && f.motionDelta >= 0 && f.motionDelta <= 1));
+    for (const id of [clip.previewArtifactId, clip.stripArtifactId]) {
+      const artifact = published.artifacts.find(a => a.id === id);
+      assert.ok((await readFile(join(stored, artifact.path))).includes("WEBP"));
+    }
     const path = join(stored, clip.src);
     const mp4 = await readFile(path);
     assert.ok(mp4.indexOf("moov") > 0 && mp4.indexOf("moov") < mp4.indexOf("mdat"));

@@ -75,6 +75,10 @@ test("native inventory, codecs, backfill, rebuild, shared and unique retention",
     ]);
   for (const ext of ["png", "mkv", "mov", "mjpeg", "mp4"])
     generate(ext === "png" ? "01_home.png" : ext + "." + ext, "blue");
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=64x64:rate=12",
+    "-f", "lavfi", "-i", "sine=frequency=440", "-t", "1", media + "/mp4.mp4"]);
+  const markers = [{ kind: "tts_first_audio", atMs: 125 }, { kind: "sfx", atMs: 500 }];
+  write(media + "/mp4.markers.json", markers);
   ingest("new", 3);
   ingest("middle", 2);
   const stored = read(root + "/runs/new/run.json").screens.find(s => s.name === "child-home");
@@ -93,6 +97,13 @@ test("native inventory, codecs, backfill, rebuild, shared and unique retention",
   for (const name of ["mov", "mjpeg", "mp4", "mkv"]) {
     const rev = history().screens[name][0];
     const data = fs.readFileSync(root + rev.clip);
+    assert.ok(fs.readFileSync(root + rev.strip).includes("WEBP"));
+    if (name === "mp4") {
+      assert.ok(data.includes("mp4a"));
+      assert.deepEqual(rev.markers, markers);
+      assert.equal(Math.max(...rev.peaks), 1);
+      assert.ok(fs.readFileSync(root + rev.preview).includes("ANIM"));
+    } else assert.equal(rev.peaks, undefined);
     assert.ok(
       data.indexOf("moov") > 0 &&
         data.indexOf("moov") < data.indexOf("mdat") &&

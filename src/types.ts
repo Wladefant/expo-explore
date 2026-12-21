@@ -178,7 +178,7 @@ export type ScreenElement = {
   observationIds: string[];
 };
 
-export type MotionClip = {
+export type MotionClip = import("./contracts/motion.js").MotionMetadata & {
   id: string;
   /** Artifact path relative to the map root. */
   src: string;

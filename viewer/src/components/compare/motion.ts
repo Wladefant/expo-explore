@@ -1,4 +1,4 @@
-export type MotionClip = {
+export type MotionClip = import("../../../../src/contracts/motion").MotionMetadata & {
   id: string;
   src: string;
   poster?: string;
