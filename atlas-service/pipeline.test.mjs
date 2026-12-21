@@ -74,10 +74,13 @@ test("native inventory, codecs, backfill, rebuild, shared and unique retention",
       media + "/" + file,
     ]);
   for (const ext of ["png", "mkv", "mov", "mjpeg", "mp4"])
-    generate(ext + "." + ext, "blue");
+    generate(ext === "png" ? "01_home.png" : ext + "." + ext, "blue");
   ingest("new", 3);
   ingest("middle", 2);
-  generate("png.png", "red");
+  const stored = read(root + "/runs/new/run.json").screens.find(s => s.name === "child-home");
+  assert.equal(stored.sourceName, "01_home");
+  assert.equal(stored.flow, 2);
+  generate("01_home.png", "red");
   ingest("old", 1);
   const history = () => read(root + "/history.json");
   assert.deepEqual(

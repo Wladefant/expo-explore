@@ -1,3 +1,4 @@
+import { canonicalCapture } from "./screen-resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -250,7 +251,7 @@ await run(
         ...(pr && { prTitle, baseBranch, headBranch: branch, headSha: commit }),
         native,
         ...(v.phone && { map: "screen-map.json", product }),
-        screens,
+        screens: screens.map(screen => canonicalCapture(screen, product, repository)),
       };
       write(path.join(stage, "run.json"), record);
       fs.chmodSync(stage, 0o755);

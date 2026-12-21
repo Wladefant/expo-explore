@@ -121,6 +121,7 @@ export function mountReview(host, history, prefix = "") {
   `,
   );
   const runs = [...history.runs].reverse();
+  const titles = new Map(history.screenMap?.map((s) => [s.id, s.title]));
   function render() {
     const query = new URLSearchParams(location.search);
     const latestPr = runs.find((r) => r.pr)?.pr;
@@ -185,20 +186,26 @@ export function mountReview(host, history, prefix = "") {
     if (!run.pr) {
       const grid = element("div");
       grid.className = "grid";
-      for (const { name, after } of screens) {
-        const card = capture(
-          name + (changed.has(name) ? " · Changed" : ""),
-          after,
-          prefix,
-        );
-        const video = card.querySelector("video");
-        if (video) video.controls = true;
-        grid.append(card);
+      for (const [name, chain] of Object.entries(history.screens)) {
+        const label = titles.get(name) ?? name;
+        for (const rev of chain.filter((r) => r.run === run.id)) {
+          const card = capture(
+            label + (changed.has(name) ? " · Changed" : ""),
+            rev,
+            prefix,
+          );
+          const video = card.querySelector("video");
+          if (video) video.controls = true;
+          grid.append(card);
+        }
       }
       root.append(
         element(
           "p",
-          screens.length + " screens · " + changed.size + " new or changed",
+          grid.children.length +
+            " captures · " +
+            changed.size +
+            " screens new or changed",
         ),
         grid,
       );
@@ -267,7 +274,7 @@ export function mountReview(host, history, prefix = "") {
         "Screen",
         visible.map(({ name }) => [
           name,
-          name +
+          (titles.get(name) ?? name) +
             " · " +
             (!base
               ? "Head"
