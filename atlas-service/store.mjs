@@ -1,3 +1,4 @@
+import { canonicalCapture, screenMap } from "./screen-resolver.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -69,18 +70,33 @@ export function publish({ root, runs }, list) {
   check(list.length, "no runs");
   const current = list.at(-1).id;
   const chains = new Map();
+  const previous = new Map();
+  const revisions = new Map();
   const history = list.map(({ screens, owned: _owned, ...meta }) => {
+    const groups = new Map();
+    for (const capture of screens) {
+      const screen = canonicalCapture(capture, meta.product);
+      if (!groups.has(screen.name)) groups.set(screen.name, []);
+      groups.get(screen.name).push({ run: meta.id, ...screen });
+    }
     const changedScreens = [];
-    for (const screen of screens) {
-      const chain = chains.get(screen.name) ?? [];
-      const last = chain.at(-1);
-      if (!last || last.poster !== screen.poster || last.clip !== screen.clip)
-        changedScreens.push(screen.name);
-      chain.push({ run: meta.id, ...screen });
-      chains.set(screen.name, chain);
+    for (const [name, captures] of groups) {
+      const last = previous.get(name);
+      if (last?.length !== captures.length || captures.some((screen, i) =>
+        last[i].poster !== screen.poster || last[i].clip !== screen.clip))
+        changedScreens.push(name);
+      previous.set(name, captures);
+      if (!chains.has(name)) chains.set(name, []);
+      for (const capture of captures) chains.get(name).push(capture);
+      if (meta.map === "screen-map.json") {
+        if (!revisions.has(name)) revisions.set(name, []);
+        revisions.get(name).push(meta.id);
+      }
     }
     return { ...meta, changedScreens };
   });
+  const ordered = [...chains].sort(([, a], [, b]) =>
+    (a[0].order ?? Number.MAX_SAFE_INTEGER) - (b[0].order ?? Number.MAX_SAFE_INTEGER));
   const link = path.join(runs, "current");
   check(
     !stat(link) || stat(link).isSymbolicLink(),
@@ -97,24 +113,19 @@ export function publish({ root, runs }, list) {
       defaultBaselineBuildId: list.slice(0, -1).reverse()
         .find((run) => run.screens.some((screen) => screen.poster))?.id,
       runs: history,
-      screens: Object.fromEntries(chains),
+      screenMap,
+      screens: Object.fromEntries(ordered),
     });
     const phoneRuns = list.filter(r => r.map === "screen-map.json");
-    const revisions = new Map();
-    for (const run of phoneRuns) {
-      for (const { name } of run.screens) {
-        const ids = revisions.get(name) ?? [];
-        ids.push(run.id);
-        revisions.set(name, ids);
-      }
-    }
     write(phoneIndex, {
       runs: phoneRuns.map(r => ({
         runId: r.id, commitSha: r.commit, timestamp: r.timestamp,
         catalogPath: "runs/" + r.id + "/screen-map.json",
         ...(r.product && { product: r.product }),
       })),
-      screenRevisions: Object.fromEntries(revisions),
+      screenRevisions: Object.fromEntries(ordered
+        .filter(([name]) => revisions.has(name))
+        .map(([name]) => [name, revisions.get(name)])),
     });
     fs.symlinkSync(current, pending, "dir");
     // Windows cannot rename over a directory symlink. Keep the previous
