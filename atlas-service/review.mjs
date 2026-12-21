@@ -30,6 +30,14 @@ function capture(label, revision, prefix) {
     media.loading = "lazy";
   }
   media.src = prefix + (revision.clip || revision.poster);
+  if (revision.surfaceType === "web") {
+    const bar = element("div");
+    bar.className = "browser";
+    const size = revision.viewport;
+    bar.append(element("span", revision.routeOrUrl),
+      element("b", size ? size.width + "×" + size.height : ""));
+    figure.append(bar);
+  }
   figure.append(media);
   return figure;
 }
@@ -115,6 +123,9 @@ export function mountReview(host, history, prefix = "") {
     input {flex:1}
     .pair,.grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
     .grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+    .browser {display:flex; align-items:center; gap:10px; padding:8px; border-radius:10px 10px 0 0; background:#8882; font-size:12px}
+    .browser::before {content:"•••"; letter-spacing:2px}
+    .browser span {flex:1; text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
     figure {margin:0; text-align:center}
     img,video {width:100%; max-height:60vh; object-fit:contain; background:#090e16}
     figcaption {padding:8px}

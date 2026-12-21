@@ -10,6 +10,7 @@
   },
   "files": [
     "action.yml",
+    "adapters",
     "phone-atlas/apps",
     "atlas-service/ingest-run.mjs",
     "atlas-service/store.mjs",
@@ -25,6 +26,8 @@
     "skills/explore-binary"
   ],
   "exports": {
+    "./adapters": "./adapters/registry.mjs",
+    "./pinthread": "./adapters/pinthread.mjs",
     "./phone": { "types": "./dist/phone/index.d.ts", "default": "./dist/phone/index.js" },
     "./types": {
       "types": "./dist/types.d.ts",

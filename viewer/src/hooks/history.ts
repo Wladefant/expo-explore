@@ -4,7 +4,19 @@ export type Revision = {
   product: string; branch: string; pr: string; sha: string; date: string;
   id: string; name: string; poster: string; video: string; changed: boolean;
   run: string;
+  surfaceType?: string; routeOrUrl?: string; viewport?: string;
 };
+
+function surfaceFields(capture: Record<string, unknown>, run: Record<string, unknown>) {
+  const size = record(capture.viewport ?? run.viewport);
+  const surfaceType = label(capture.surfaceType, run.surfaceType);
+  if (!surfaceType && !size.width) return {};
+  return {
+    surfaceType: surfaceType || "mobile",
+    routeOrUrl: label(capture.routeOrUrl, capture.route, capture.name),
+    viewport: size.width && size.height ? label(size.width) + "×" + label(size.height) : "",
+  };
+}
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
@@ -138,6 +150,7 @@ export function readHistory(value: unknown): Revision[] {
         if (!sha) continue;
         const changedScreens = Array.isArray(run.changedScreens) ? run.changedScreens : [];
         rows.push({
+          ...surfaceFields(capture, run),
           id: canonicalId,
           sha,
           run: runId,
@@ -165,6 +178,7 @@ export function readHistory(value: unknown): Revision[] {
       if (!id) continue;
       const clip = record(Array.isArray(screen.clips) ? screen.clips[0] : screen.clip);
       rows.push({
+        ...surfaceFields(screen, run),
         id, sha, run: label(run.id, run.runId, sha), name: label(screen.name, screen.title, id),
         product: label(run.product, run.app, run.appName, "App"), branch: label(run.branch),
         pr: label(run.pr, run.prNumber, record(run.pullRequest).number).replace(/^#/, ""),
@@ -183,7 +197,9 @@ export function groupsFor(rows: Revision[], query: URLSearchParams) {
   const filter = (key: string) => query.get(key)?.trim().toLowerCase() ?? "";
   const product = filter("product"), branch = filter("branch"), pr = filter("pr").replace(/^#/, "");
   const sha = filter("sha"), search = filter("q"), media = filter("media");
+  const surface = filter("surface");
   for (const row of rows) {
+    if (surface && (row.surfaceType ?? "mobile") !== surface) continue;
     if (!row.product.toLowerCase().includes(product) || !row.branch.toLowerCase().includes(branch)
       || (pr && row.pr !== pr) || !row.sha.toLowerCase().startsWith(sha)
       || !(row.name + " " + row.id).toLowerCase().includes(search)
@@ -218,7 +234,7 @@ export function windowRange(count: number, left: number, width: number, pitch: n
 
 export const clearedPair = { runA: "", runB: "", t: "", mode: "" };
 export const clearedScreen = { ...clearedPair, screen: "", app: "" };
-export const clearedFilters = { product: "", branch: "", pr: "", sha: "", q: "", media: "" };
+export const clearedFilters = { surface: "", product: "", branch: "", pr: "", sha: "", q: "", media: "" };
 
 export function historyUrl(href: string, patch: Record<string,string>) {
   const url = new URL(href);

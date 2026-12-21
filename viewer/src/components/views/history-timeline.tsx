@@ -12,7 +12,7 @@ import "./history.css";
 
 type Navigation = ReturnType<typeof useHistoryQuery>;
 
-function Capture({row, time, duration}: {
+function Media({row, time, duration}: {
   row: Revision; time: number; duration: (ms: number) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -25,6 +25,15 @@ function Capture({row, time, duration}: {
       if (Number.isFinite(currentTarget.duration)) duration(Math.round(currentTarget.duration * 1000));
     }} />;
   return row.poster ? <ScreenshotImage src={row.poster} alt={row.name} /> : <span>No capture</span>;
+}
+
+function Capture(props: Parameters<typeof Media>[0]) {
+  const { row } = props;
+  if (row.surfaceType !== "web") return <Media {...props} />;
+  return <div className="history-browser">
+    <div><span title={row.routeOrUrl}>{row.routeOrUrl}</span><b>{row.viewport}</b></div>
+    <Media {...props} />
+  </div>;
 }
 
 function Comparison({a,b,query,update}: Navigation & {a: Revision; b: Revision}) {
@@ -68,6 +77,7 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
   const [remote,setRemote] = useState<Revision[]>();
   const [aliases,setAliases] = useState<Record<string,string>>({});
   const screen = query.get("screen"), app = query.get("app");
+  const initialScreen = useRef(screen);
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
@@ -78,7 +88,7 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
       setRemote(embedded);
       setAliases(readHistoryAliases(embeddedRaw));
     } else {
-      const historyEndpoint = screen ? `/api/history?screen=${encodeURIComponent(screen)}` : "/api/history";
+      const historyEndpoint = initialScreen.current ? `/api/history?screen=${encodeURIComponent(initialScreen.current)}` : "/api/history";
       fetch(historyEndpoint, {signal: controller.signal})
         .then(response => response.ok ? response.json() : null)
         .then(value => {
@@ -109,6 +119,10 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
         const canonicalId = resolveCanonicalScreenId(screen.id, aliases);
         const clip = screen.clips?.at(-1);
         local.set(key(run.id, canonicalId), {
+          ...(run.platform === "web" && {
+            surfaceType: "web", routeOrUrl: screen.route ?? screen.id,
+            viewport: run.environment.viewport ? run.environment.viewport.width + "×" + run.environment.viewport.height : "",
+          }),
           product, run: run.id, sha: run.build.gitCommit || run.id, date: run.createdAt,
           branch: "", pr: "", id: canonicalId, name: screenLabel(screen, index),
           poster: artifactUrl(primaryScreenshotForScreen(screen, index), buildId) ?? "",
@@ -165,6 +179,13 @@ export function HistoryTimeline({map,index,workspace,changed,query,update}: Navi
       <div className="history-row">
         {Object.entries(filters).map(([field,label]) => <input key={field} type="search" aria-label={label} placeholder={label}
           value={query.get(field) ?? ""} onChange={event => update({...clearedScreen,[field]:event.target.value},true)} />)}
+        {new Set(rows.map(row => row.surfaceType ?? "mobile")).size > 1 &&
+          <select aria-label="Surface type" value={query.get("surface") ?? ""}
+            onChange={event => update({...clearedScreen, surface:event.target.value}, true)}>
+            <option value="">All</option><option value="mobile">Mobile</option><option value="web">Web</option>
+            {["component", "desktop"].filter(type => rows.some(row => row.surfaceType === type))
+              .map(type => <option key={type} value={type}>{type}</option>)}
+          </select>}
         <select aria-label="Media type" value={query.get("media") ?? ""}
           onChange={event => update({...clearedScreen,media:event.target.value},true)}>
           <option value="">All</option><option value="motion">Animations Only</option><option value="changed">Changed Only</option>

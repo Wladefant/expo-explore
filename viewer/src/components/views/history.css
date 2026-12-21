@@ -25,3 +25,9 @@
 .history-stage.swipe > div { position:absolute; inset:0; }
 .history-stage i { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); }
 .history-compare input { display:block; width:100%; accent-color:var(--accent-strong); margin:10px 0; }
+
+.history-browser { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr); grid-template-columns:minmax(0,1fr); overflow:hidden; border-radius:10px; background:var(--subtle); }
+.history-browser > div { display:flex; align-items:center; gap:8px; padding:6px 10px; font-size:12px; }
+.history-browser > div::before { content:"•••"; letter-spacing:2px; color:var(--secondary); }
+.history-browser span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:4px 8px; border-radius:6px; background:var(--background, #8882); }
+.history-browser b { font-variant-numeric:tabular-nums; }

@@ -163,6 +163,15 @@
       height: 50dvh;
       object-fit: contain;
     }
+    .browser-bar {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 8px 8px 0 0;
+      background: #8882;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     figcaption {
       padding: 8px;
       overflow-wrap: anywhere;
@@ -173,6 +182,7 @@
     <select aria-label="Evidence run">
       <option value="">All runs · Latest per screen</option>
     </select>
+    <select hidden id="surface" aria-label="Surface type"><option value="">All</option></select>
     <form>
       <input
         type="search"
